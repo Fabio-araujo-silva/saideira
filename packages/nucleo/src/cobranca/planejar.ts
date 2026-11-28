@@ -61,6 +61,8 @@ export interface PropostaDevedor {
   cobrancasAbertas: CobrancaAberta[];
   /** Quanto o credor deve ao devedor (disponível para abater). */
   credorDeveCentavos: Centavos;
+  /** Cobranças pendentes na direção contrária (credor → devedor). */
+  cobrancasReversas: CobrancaAberta[];
   /** Dívidas do devedor com outras pessoas do grupo (só informativo). */
   outrasDividas: DividaComOutro[];
   idadeDiasDividaMaisAntiga: number | null;
@@ -97,6 +99,7 @@ export function proporFechamento(entrada: EntradaPlano): PropostaDevedor[] {
       const reverso = saldoDirecionado(lancamentos, credorId, devedorId);
       const cobrancas = entrada.cobrancasAbertas.filter((c) => c.devedorId === devedorId && c.credorId === credorId);
       const emCobranca = cobrancas.reduce((s, c) => s + c.valorCentavos, 0);
+      const reversas = entrada.cobrancasAbertas.filter((c) => c.devedorId === credorId && c.credorId === devedorId);
 
       const outras: DividaComOutro[] = [];
       for (const [k, v] of saldos) {
@@ -123,6 +126,7 @@ export function proporFechamento(entrada: EntradaPlano): PropostaDevedor[] {
         emCobrancaAbertaCentavos: emCobranca,
         cobrancasAbertas: cobrancas,
         credorDeveCentavos: Math.max(0, reverso),
+        cobrancasReversas: reversas,
         outrasDividas: outras,
         idadeDiasDividaMaisAntiga: idade,
         motivos,
@@ -167,6 +171,13 @@ export interface ResultadoDecisao {
   compensacaoCentavos: Centavos;
   /** Cobranças abertas que serão substituídas pela nova. */
   substituirCobrancas: string[];
+  /**
+   * Cobranças credor → devedor que ficam com valor errado depois de abater:
+   * são canceladas, e o que restar dessa dívida volta a acumular no livro.
+   */
+  cancelarCobrancasReversas: string[];
+  /** Quanto o credor ainda deve ao devedor depois do abatimento. */
+  reversoRestanteCentavos: Centavos;
   /** Saldo devedor→credor depois de tudo (antes de pagar a nova cobrança). */
   saldoFinalCentavos: Centavos;
   /** Explicação curta para a mensagem/tela. */
@@ -193,6 +204,8 @@ export function resolverDecisao(proposta: PropostaDevedor, decisao: DecisaoDeved
     valorCobrancaCentavos: 0,
     compensacaoCentavos: compensacao,
     substituirCobrancas: [],
+    cancelarCobrancasReversas: compensacao > 0 ? proposta.cobrancasReversas.map((c) => c.id) : [],
+    reversoRestanteCentavos: proposta.credorDeveCentavos - compensacao,
     saldoFinalCentavos: saldoFinal,
     composicao,
   });

@@ -129,6 +129,26 @@ describe('proporFechamento — credor também deve ao devedor', () => {
     expect(r.valorCobrancaCentavos).toBe(2500);
   });
 
+  it('abater cancela a cobrança aberta na direção contrária', () => {
+    const livro = [l('consumo', 'eu', 'joao', 1500)];
+    const reversa = cobranca('eu', 'joao', 1500);
+    const [p] = propor([['joao', 4000]], livro, [reversa]);
+    expect(p!.cobrancasReversas).toEqual([reversa]);
+    const r = resolverDecisao(p!, p!.sugestao);
+    expect(r.cancelarCobrancasReversas).toEqual([reversa.id]);
+    expect(r.reversoRestanteCentavos).toBe(0);
+    expect(resolverDecisao(p!, { ...p!.sugestao, compensar: false }).cancelarCobrancasReversas).toEqual([]);
+  });
+
+  it('abatimento parcial deixa o resto do reverso para acumular', () => {
+    const livro = [l('consumo', 'eu', 'joao', 5000)];
+    const [p] = propor([['joao', 2000]], livro, [cobranca('eu', 'joao', 5000)]);
+    const r = resolverDecisao(p!, p!.sugestao);
+    expect(r.compensacaoCentavos).toBe(2000);
+    expect(r.reversoRestanteCentavos).toBe(3000);
+    expect(r.cancelarCobrancasReversas).toHaveLength(1);
+  });
+
   it('sem abater, as duas dívidas seguem', () => {
     const livro = [l('consumo', 'eu', 'joao', 1500)];
     const [p] = propor([['joao', 4000]], livro);
