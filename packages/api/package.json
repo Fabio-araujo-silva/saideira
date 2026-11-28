@@ -9,7 +9,8 @@
     "start": "tsx --env-file-if-exists=../../.env src/servidor.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
-    "db:gerar": "drizzle-kit generate"
+    "db:gerar": "drizzle-kit generate",
+    "demo": "tsx scripts/demo.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
