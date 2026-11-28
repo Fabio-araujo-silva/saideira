@@ -1,0 +1,345 @@
+/* ==========================================================================
+   Layout: páginas, cabeçalho, abas, folhas (bottom sheets), avisos.
+   Mobile-first; no desktop vira uma coluna central.
+   ========================================================================== */
+
+.pagina {
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: calc(18px + var(--topo-seguro)) 16px calc(120px + var(--base-segura));
+  display: grid;
+  gap: 16px;
+  animation: entrar 0.45s var(--suave) both;
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+}
+
+.cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+}
+
+.cabecalho h1 {
+  flex: 1;
+  font-size: 1.45rem;
+  line-height: 1.1;
+}
+
+.cabecalho .sobre {
+  display: block;
+  font-family: var(--fonte);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cerveja);
+  text-shadow: none;
+  margin-bottom: 2px;
+}
+
+.secao {
+  display: grid;
+  gap: 10px;
+}
+
+.secao > h2 {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--texto-3);
+  padding: 0 4px;
+}
+
+.cartao {
+  padding: 16px;
+}
+
+.linha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.linha--entre {
+  justify-content: space-between;
+}
+
+.coluna {
+  display: grid;
+  gap: 12px;
+}
+
+.rolar-x {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  padding: 4px 2px 8px;
+  margin: -4px -2px -8px;
+}
+.rolar-x::-webkit-scrollbar {
+  display: none;
+}
+.rolar-x > * {
+  scroll-snap-align: start;
+}
+
+.vazio {
+  padding: 28px 16px;
+  text-align: center;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+
+/* --------------------------------------------------------------------------
+   Abas de baixo (como a barra de um app nativo, em vidro)
+   -------------------------------------------------------------------------- */
+
+.abas {
+  position: fixed;
+  left: 50%;
+  bottom: calc(12px + var(--base-segura));
+  z-index: 20;
+  transform: translateX(-50%);
+  width: min(calc(100% - 24px), 520px);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 6px;
+  border-radius: 28px;
+}
+
+.abas a {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 0 6px;
+  border-radius: 22px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--texto-2);
+  text-decoration: none;
+  transition: background 0.3s var(--suave), color 0.2s;
+}
+
+.abas a .icone {
+  font-size: 1.3rem;
+  line-height: 1;
+  transition: transform 0.35s var(--mola);
+}
+
+.abas a[aria-current='page'] {
+  color: var(--espuma);
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.abas a[aria-current='page'] .icone {
+  transform: translateY(-2px) scale(1.12);
+}
+
+/* barra fixa de ação (totais + botão) logo acima das abas */
+.barra-fixa {
+  position: fixed;
+  left: 50%;
+  bottom: calc(12px + var(--base-segura));
+  z-index: 25;
+  transform: translateX(-50%);
+  width: min(calc(100% - 24px), 536px);
+  padding: 10px;
+  border-radius: 26px;
+  display: grid;
+  gap: 10px;
+}
+
+/* --------------------------------------------------------------------------
+   Folha de baixo (bottom sheet)
+   -------------------------------------------------------------------------- */
+
+.veu {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(8, 5, 2, 0.55);
+  animation: aparecer 0.25s ease both;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+.folha {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 41;
+  width: min(100%, 560px);
+  max-height: 88vh;
+  overflow-y: auto;
+  transform: translateX(-50%);
+  padding: 10px 18px calc(22px + var(--base-segura));
+  border-radius: 28px 28px 0 0;
+  animation: subir-folha 0.42s var(--suave) both;
+  overscroll-behavior: contain;
+}
+
+.folha::-webkit-scrollbar {
+  display: none;
+}
+
+.folha .alca {
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  margin: 0 auto 12px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+@keyframes subir-folha {
+  from {
+    transform: translate3d(-50%, 100%, 0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Aviso flutuante (toast)
+   -------------------------------------------------------------------------- */
+
+.avisos {
+  position: fixed;
+  top: calc(12px + var(--topo-seguro));
+  left: 50%;
+  z-index: 60;
+  transform: translateX(-50%);
+  width: min(calc(100% - 24px), 480px);
+  display: grid;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.aviso {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  animation: aviso-entra 0.45s var(--mola) both;
+}
+
+.aviso--erro {
+  border-color: rgba(239, 93, 71, 0.6);
+  background: linear-gradient(150deg, rgba(239, 93, 71, 0.35), rgba(120, 30, 20, 0.35));
+}
+
+.aviso button {
+  margin-left: auto;
+  font-weight: 750;
+  color: var(--cerveja);
+}
+
+@keyframes aviso-entra {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -16px, 0) scale(0.96);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Copo americano enchendo (carregando a leitura da comanda)
+   -------------------------------------------------------------------------- */
+
+.copo-americano {
+  width: 108px;
+  height: 150px;
+  margin: 0 auto;
+}
+
+.copo-americano .liquido {
+  transform-origin: 50% 100%;
+  animation: encher 2.6s var(--suave) infinite;
+}
+
+.copo-americano .espuma {
+  animation: espumar 2.6s var(--suave) infinite;
+}
+
+@keyframes encher {
+  0% {
+    transform: scaleY(0.05);
+  }
+  70%,
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes espumar {
+  0% {
+    transform: translateY(118px);
+  }
+  70%,
+  100% {
+    transform: translateY(0);
+  }
+}
+
+/* status coloridos */
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--raio-pilula);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--texto-2);
+  white-space: nowrap;
+}
+.etiqueta--ok {
+  background: rgba(79, 191, 127, 0.22);
+  color: #9cf0bf;
+}
+.etiqueta--alerta {
+  background: rgba(246, 183, 60, 0.22);
+  color: #ffd98a;
+}
+.etiqueta--erro {
+  background: rgba(239, 93, 71, 0.22);
+  color: #ffab9d;
+}
+
+.lousa {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 120% at 0% 0%, rgba(255, 255, 255, 0.06), transparent 60%),
+    linear-gradient(160deg, #1f2b22, #141d17);
+  border: 6px solid #6b4423;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 10px 24px rgba(0, 0, 0, 0.4);
+}
+
+.separador {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18), transparent);
+}
+
+@media (min-width: 760px) {
+  .pagina {
+    padding-top: 36px;
+  }
+}
