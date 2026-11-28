@@ -6,7 +6,9 @@ import { corpoDoErro } from './erros';
 import { exigirSessao } from './middleware/sessao';
 import { rotasAcesso } from './rotas/acesso';
 import { rotasGrupo } from './rotas/grupo';
+import { rotasItens } from './rotas/itens';
 import { rotasMembros } from './rotas/membros';
+import { rotasRoles } from './rotas/roles';
 
 /**
  * Monta a API com as dependências injetadas. Usado pelo servidor Node, pelo
@@ -38,6 +40,8 @@ export function criarApp(deps: Dependencias) {
   grupo.use('*', exigirSessao);
   grupo.route('/', rotasGrupo);
   grupo.route('/membros', rotasMembros);
+  grupo.route('/roles', rotasRoles);
+  grupo.route('/roles/:roleId', rotasItens);
   app.route('/api/grupos/:slug', grupo);
 
   return app;
