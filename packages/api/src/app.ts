@@ -7,6 +7,7 @@ import { exigirSessao } from './middleware/sessao';
 import { rotasAcesso } from './rotas/acesso';
 import { rotasGrupo } from './rotas/grupo';
 import { rotasComanda } from './rotas/comanda';
+import { rotasDinheiro } from './rotas/dinheiro';
 import { rotasFechamento } from './rotas/fechamento';
 import { rotasItens } from './rotas/itens';
 import { rotasMembros } from './rotas/membros';
@@ -46,6 +47,7 @@ export function criarApp(deps: Dependencias) {
   grupo.route('/roles/:roleId', rotasItens);
   grupo.route('/roles/:roleId', rotasComanda);
   grupo.route('/roles/:roleId', rotasFechamento);
+  grupo.route('/', rotasDinheiro);
   app.route('/api/grupos/:slug', grupo);
 
   return app;
