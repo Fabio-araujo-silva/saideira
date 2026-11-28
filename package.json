@@ -1,0 +1,20 @@
+{
+  "name": "saideira",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Racha a conta do boteco sem esforço: foto da comanda, cada um no que consumiu, cobrança Pix no zap.",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @saideira/api & npm run dev --workspace @saideira/web",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT"
+}

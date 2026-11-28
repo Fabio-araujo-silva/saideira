@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+
+# segredos e dados locais — nunca vão pro repo
+.env
+.env.*
+!.env.example
+dados/
+*.db
+*.sqlite
+
+# saídas e rascunhos
+.vercel/
+tmp/
