@@ -9,7 +9,9 @@
   padding: calc(18px + var(--topo-seguro)) 16px calc(120px + var(--base-segura));
   display: grid;
   gap: 16px;
-  animation: entrar 0.45s var(--suave) both;
+  /* sem fill-mode: transform persistente faria a página virar o
+     "containing block" dos position:fixed lá dentro */
+  animation: entrar 0.45s var(--suave);
 }
 
 @keyframes entrar {

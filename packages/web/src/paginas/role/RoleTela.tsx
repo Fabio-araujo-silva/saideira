@@ -7,7 +7,7 @@ import { chaves, invalidarDinheiro, useAcaoRole, useGrupo, useRole } from '../..
 import type { ItemApi, Membro, RoleCompleto } from '../../api/tipos';
 import { Avatar } from '../../componentes/Avatar';
 import { useAvisos } from '../../componentes/Avisos';
-import { Carregando, CopoAmericano, Folha } from '../../componentes/Controles';
+import { BarraFixa, Carregando, CopoAmericano, Folha } from '../../componentes/Controles';
 import { prepararFoto } from '../../util/imagem';
 import { reais, vibrar } from '../../util/formato';
 import { Garcom } from './Garcom';
@@ -224,7 +224,7 @@ export function RoleTela() {
       )}
 
       {!semItens && (
-        <div className="barra-fixa vidro vidro--escuro">
+        <BarraFixa>
           <div className="totais">
             {totais.map((p) => {
               const m = membros.get(p.membroId);
@@ -252,7 +252,7 @@ export function RoleTela() {
               </button>
             )}
           </div>
-        </div>
+        </BarraFixa>
       )}
 
       <Folha aberta={editando != null} aoFechar={() => setEditando(null)} titulo={editando === 'novo' ? 'Novo item' : 'Item'}>

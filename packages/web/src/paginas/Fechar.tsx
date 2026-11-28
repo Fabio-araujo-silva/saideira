@@ -7,7 +7,7 @@ import { chaves, invalidarDinheiro, useAcaoRole, useGrupo, usePlano, useRole } f
 import type { Envio, Membro, PlanoFechamento } from '../api/tipos';
 import { Avatar } from '../componentes/Avatar';
 import { useAvisos } from '../componentes/Avisos';
-import { Carregando, Interruptor, Segmentado } from '../componentes/Controles';
+import { BarraFixa, Carregando, Interruptor, Segmentado } from '../componentes/Controles';
 import { primeiroNome, reais } from '../util/formato';
 
 type Proposta = PlanoFechamento['propostas'][number];
@@ -247,11 +247,11 @@ export function Fechar() {
         </section>
       )}
 
-      <div className="barra-fixa vidro vidro--escuro">
+      <BarraFixa>
         <button className="botao botao--zap botao--grande" disabled={p.bloqueios.length > 0 || fechando || acao.isPending} onClick={() => void fechar()}>
           {fechando ? 'Fechando…' : umPaga && totalACobrar > 0 ? `Confirmar e mandar no zap · ${reais(totalACobrar)}` : 'Confirmar e mandar no zap'}
         </button>
-      </div>
+      </BarraFixa>
     </main>
   );
 }

@@ -33,6 +33,15 @@ export function Folha({ aberta, aoFechar, titulo, children }: { aberta: boolean;
   );
 }
 
+/**
+ * Barra fixa embaixo (totais + ação). Vai por portal direto no <body>:
+ * dentro da página, qualquer transform/backdrop-filter de um ancestral
+ * prenderia o position:fixed e a barra sumiria da tela.
+ */
+export function BarraFixa({ children }: { children: ReactNode }) {
+  return createPortal(<div className="barra-fixa vidro vidro--escuro">{children}</div>, document.body);
+}
+
 export function Interruptor({ ligado, aoMudar, rotulo, descricao }: { ligado: boolean; aoMudar: (v: boolean) => void; rotulo: ReactNode; descricao?: ReactNode }) {
   const id = useId();
   return (

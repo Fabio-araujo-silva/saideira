@@ -6,7 +6,7 @@ import { chaves, useEnvios, useGrupo, useRole } from '../api/consultas';
 import type { Envio, Membro } from '../api/tipos';
 import { Avatar } from '../componentes/Avatar';
 import { useAvisos } from '../componentes/Avisos';
-import { Carregando, Folha } from '../componentes/Controles';
+import { BarraFixa, Carregando, Folha } from '../componentes/Controles';
 import { reais } from '../util/formato';
 
 const ROTULO: Record<Envio['tipo'], string> = {
@@ -106,11 +106,11 @@ export function Enviar() {
       )}
 
       {proximo && (
-        <div className="barra-fixa vidro vidro--escuro">
+        <BarraFixa>
           <button className="botao botao--zap botao--grande" onClick={() => void enviar(proximo)}>
             Mandar pro {proximo.nome.split(' ')[0]} →
           </button>
-        </div>
+        </BarraFixa>
       )}
 
       <Folha aberta={vendo != null} aoFechar={() => setVendo(null)} titulo={vendo ? `Mensagem pro ${vendo.nome.split(' ')[0]}` : undefined}>
