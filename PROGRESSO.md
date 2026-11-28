@@ -114,5 +114,5 @@ hash, PIN scrypt + trava progressiva, cofre AES-GCM).
 
 ## Pendências anotadas às pressas (28/11, PC ia desligar)
 - Arquivos novos da API ainda sem teste: `dominio/{atividades,carregar,apresentar,membros}.ts`, `middleware/sessao.ts`, `rotas/acesso.ts`. Falta `app.ts`/`servidor.ts` e as demais rotas (ver lista acima).
-- Pedido do Fabio: atualizar a tabela "Featured projects" do README do perfil (repo `Fabio-araujo-silva/Fabio-araujo-silva`, em inglês) com os públicos que faltam: saideira, maestro, ofensiva, gpt-ponte, kinect-2-dance, resumo.com (D420 deixado de fora de propósito: é descompilação de software proprietário, perguntar antes).
+- ✅ Tabela "Featured projects" do README do perfil atualizada (saideira, gpt-ponte, kinect-2-dance, resumo.com, ofensiva, maestro). D420 ficou de fora de propósito (descompilação de software proprietário): aguardando o Fabio dizer se entra.
 - Pedido do Fabio: pôr no TOPO do header desse README a foto que ele mandou (senhor de boné com cigarro e copo americano na mesa verde do boteco, músicos atrás). A imagem veio colada no chat, não está em disco: pedir o arquivo de novo.
