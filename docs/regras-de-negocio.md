@@ -87,6 +87,9 @@ Ao fechar um rolê, para cada devedor o app monta uma proposta e **eu decido**:
   mas da última vez fui eu que fiquei devendo R$ 15 para ele)
   - *Abater* (padrão): compensa os R$ 15 e cobra só R$ 25.
   - *Não abater*: as duas dívidas seguem separadas.
+  - Ao abater, se havia cobrança aberta no sentido contrário (eu → João), ela
+    é cancelada (o valor dela ficou errado) e o que eu ainda dever para ele
+    volta a acumular no livro, para ser cobrado depois.
 - **O devedor deve para outras pessoas do grupo?** O app mostra
   ("o João também deve R$ 20 para a Maria"), mas não mexe: cobranças
   só existem entre o par devedor → credor.
