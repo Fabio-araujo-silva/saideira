@@ -11,6 +11,8 @@ import { rotasDinheiro } from './rotas/dinheiro';
 import { rotasFechamento } from './rotas/fechamento';
 import { rotasItens } from './rotas/itens';
 import { rotasMembros } from './rotas/membros';
+import { rotasMercadoPagoGrupo, rotasMercadoPagoPublicas } from './rotas/mercadopago';
+import { rotasPublicas } from './rotas/publico';
 import { rotasRoles } from './rotas/roles';
 
 /**
@@ -38,6 +40,8 @@ export function criarApp(deps: Dependencias) {
   app.get('/api/saude', (c) => c.json({ ok: true, ia: deps.ia != null, mercadoPagoOauth: deps.mp.oauthDisponivel }));
 
   app.route('/', rotasAcesso);
+  app.route('/', rotasPublicas);
+  app.route('/', rotasMercadoPagoPublicas);
 
   const grupo = new Hono<Ambiente>();
   grupo.use('*', exigirSessao);
@@ -48,6 +52,7 @@ export function criarApp(deps: Dependencias) {
   grupo.route('/roles/:roleId', rotasComanda);
   grupo.route('/roles/:roleId', rotasFechamento);
   grupo.route('/', rotasDinheiro);
+  grupo.route('/mp', rotasMercadoPagoGrupo);
   app.route('/api/grupos/:slug', grupo);
 
   return app;
