@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a1a0e"/>
+      <stop offset="1" stop-color="#140c06"/>
+    </linearGradient>
+    <linearGradient id="cerveja" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd36b"/>
+      <stop offset="1" stop-color="#e08a12"/>
+    </linearGradient>
+    <clipPath id="copo">
+      <path d="M156 140 L356 140 L334 420 Q332 440 312 440 L200 440 Q180 440 178 420 Z"/>
+    </clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#fundo)"/>
+  <g clip-path="url(#copo)">
+    <rect x="140" y="200" width="232" height="260" fill="url(#cerveja)"/>
+    <rect x="140" y="168" width="232" height="44" fill="#fff4dc"/>
+    <circle cx="210" cy="320" r="7" fill="#fff4dc" opacity=".55"/>
+    <circle cx="300" cy="360" r="5" fill="#fff4dc" opacity=".5"/>
+    <circle cx="260" cy="280" r="4" fill="#fff4dc" opacity=".5"/>
+  </g>
+  <!-- facetas do copo americano -->
+  <g stroke="#ffffff" stroke-opacity=".22" stroke-width="6" fill="none">
+    <path d="M184 222 L196 432"/><path d="M220 222 L226 436"/><path d="M256 222 L256 438"/>
+    <path d="M292 222 L286 436"/><path d="M328 222 L316 432"/>
+  </g>
+  <path d="M156 140 L356 140 L334 420 Q332 440 312 440 L200 440 Q180 440 178 420 Z" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M150 196 L362 196" stroke="#fff" stroke-opacity=".5" stroke-width="6"/>
+</svg>
