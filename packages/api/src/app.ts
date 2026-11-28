@@ -1,0 +1,46 @@
+import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { secureHeaders } from 'hono/secure-headers';
+import type { Ambiente, Dependencias } from './ambiente';
+import { corpoDoErro } from './erros';
+import { exigirSessao } from './middleware/sessao';
+import { rotasAcesso } from './rotas/acesso';
+import { rotasGrupo } from './rotas/grupo';
+import { rotasMembros } from './rotas/membros';
+
+/**
+ * Monta a API com as dependências injetadas. Usado pelo servidor Node, pelo
+ * handler serverless e pelos testes (com IA e Mercado Pago falsos).
+ */
+export function criarApp(deps: Dependencias) {
+  const app = new Hono<Ambiente>();
+
+  app.use('*', secureHeaders());
+  // Fotos da comanda chegam em base64; o app reduz para ~1600 px antes.
+  app.use('/api/*', bodyLimit({ maxSize: 12 * 1024 * 1024, onError: (c) => c.json({ erro: 'grande_demais', mensagem: 'Arquivo grande demais.' }, 413) }));
+  app.use('*', async (c, next) => {
+    c.set('deps', deps);
+    await next();
+  });
+
+  app.onError((erro, c) => {
+    const { status, corpo } = corpoDoErro(erro);
+    if (status >= 500) console.error('[saideira]', c.req.method, c.req.path, erro);
+    return c.json(corpo, status);
+  });
+  app.notFound((c) => c.json({ erro: 'nao_encontrado', mensagem: 'Rota não encontrada.' }, 404));
+
+  app.get('/api/saude', (c) => c.json({ ok: true, ia: deps.ia != null, mercadoPagoOauth: deps.mp.oauthDisponivel }));
+
+  app.route('/', rotasAcesso);
+
+  const grupo = new Hono<Ambiente>();
+  grupo.use('*', exigirSessao);
+  grupo.route('/', rotasGrupo);
+  grupo.route('/membros', rotasMembros);
+  app.route('/api/grupos/:slug', grupo);
+
+  return app;
+}
+
+export type App = ReturnType<typeof criarApp>;
