@@ -191,6 +191,7 @@ export function descreverLinha(l: Pick<LinhaParte, 'descricao' | 'unidades' | 'd
 export function fracaoLegivel(f: Fracao): string {
   const inteiro = f.piso();
   const resto = f.resto();
+  if (resto.ehZero()) return `${inteiro}`;
   const simbolos: Record<string, string> = { '1/2': '½', '1/3': '⅓', '2/3': '⅔', '1/4': '¼', '3/4': '¾', '1/5': '⅕', '1/6': '⅙', '1/8': '⅛' };
   const r = simbolos[resto.toString()] ?? resto.toString();
   return inteiro === 0n ? r : `${inteiro}${simbolos[resto.toString()] ? '' : ' '}${r}`;

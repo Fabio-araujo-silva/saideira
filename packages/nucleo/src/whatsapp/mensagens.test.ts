@@ -112,6 +112,8 @@ describe('formatação', () => {
     expect(fracaoLegivel(Fracao.de(7, 3))).toBe('2⅓');
     expect(fracaoLegivel(Fracao.de(5, 7))).toBe('5/7');
     expect(fracaoLegivel(Fracao.de(12, 7))).toBe('1 5/7');
+    expect(fracaoLegivel(Fracao.de(1))).toBe('1');
+    expect(fracaoLegivel(Fracao.de(3))).toBe('3');
   });
 
   it('descreve linhas', () => {
