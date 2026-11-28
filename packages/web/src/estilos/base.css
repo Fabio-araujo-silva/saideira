@@ -1,0 +1,244 @@
+/* ==========================================================================
+   Saideira — base
+   Boteco à noite: madeira escura, luz âmbar de cerveja, azulejo português
+   ao fundo. Por cima, vidro líquido (ver vidro.css).
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* cores do boteco */
+  --noite: #140c06;
+  --madeira: #24160c;
+  --cerveja: #f6b73c;
+  --cerveja-forte: #e08a12;
+  --espuma: #fff4dc;
+  --azulejo: #3a78d8;
+  --garrafa: #4fbf7f;
+  --tomate: #ef5d47;
+  --giz: #f3efe6;
+
+  --texto: #fdf6ea;
+  --texto-2: rgba(253, 246, 234, 0.72);
+  --texto-3: rgba(253, 246, 234, 0.5);
+
+  /* vidro */
+  --vidro-fundo: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05) 55%, rgba(255, 244, 220, 0.07));
+  --vidro-borda: rgba(255, 255, 255, 0.2);
+  --vidro-sombra: 0 12px 32px rgba(0, 0, 0, 0.38), 0 2px 6px rgba(0, 0, 0, 0.25);
+  --vidro-brilho: inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+  --vidro-desfoque: blur(22px) saturate(175%);
+
+  --raio: 22px;
+  --raio-p: 14px;
+  --raio-pilula: 999px;
+
+  --fonte-letreiro: 'Alfa Slab One', 'Rockwell', Georgia, serif;
+  --fonte: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fonte-giz: 'Caveat', 'Comic Sans MS', cursive;
+
+  --mola: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --suave: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --topo-seguro: env(safe-area-inset-top, 0px);
+  --base-segura: env(safe-area-inset-bottom, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#raiz {
+  margin: 0;
+  min-height: 100%;
+}
+
+html {
+  background: var(--noite);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: var(--fonte);
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--texto);
+  font-feature-settings: 'tnum' 1, 'cv11' 1;
+  overscroll-behavior-y: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+  touch-action: manipulation;
+}
+
+a {
+  color: var(--cerveja);
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cerveja);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+.letreiro {
+  font-family: var(--fonte-letreiro);
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 0 24px rgba(246, 183, 60, 0.25);
+}
+
+.giz {
+  font-family: var(--fonte-giz);
+  font-size: 1.35em;
+  line-height: 1.1;
+  color: var(--giz);
+}
+
+.dinheiro {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.discreto {
+  color: var(--texto-2);
+}
+
+.mini {
+  font-size: 0.82rem;
+  color: var(--texto-3);
+}
+
+.oculto-visual {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Fundo: luz âmbar + azulejo + bolhas. Fica fixo e é só transform/opacity,
+   então não custa repintura no scroll.
+   -------------------------------------------------------------------------- */
+
+.fundo-boteco {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 70% at 85% -10%, rgba(246, 183, 60, 0.32), transparent 60%),
+    radial-gradient(90% 60% at -10% 30%, rgba(224, 138, 18, 0.22), transparent 60%),
+    radial-gradient(80% 50% at 50% 115%, rgba(58, 120, 216, 0.22), transparent 65%),
+    linear-gradient(180deg, #1d120a 0%, var(--noite) 55%, #0e0804 100%);
+}
+
+/* azulejo português, bem discreto, como a parede atrás do balcão */
+.fundo-boteco::before {
+  content: '';
+  position: absolute;
+  inset: -40px;
+  opacity: 0.09;
+  background-size: 88px 88px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 88'%3E%3Cg fill='none' stroke='%233a78d8' stroke-width='2.2'%3E%3Crect x='1' y='1' width='86' height='86'/%3E%3Cpath d='M44 8c10 14 10 22 0 36C34 30 34 22 44 8zM44 80C34 66 34 58 44 44c10 14 10 22 0 36zM8 44c14-10 22-10 36 0-14 10-22 10-36 0zM80 44c-14 10-22 10-36 0 14-10 22-10 36 0z'/%3E%3Ccircle cx='44' cy='44' r='6'/%3E%3Cpath d='M1 1l14 14M87 1L73 15M1 87l14-14M87 87L73 73'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: linear-gradient(180deg, transparent 0%, #000 35%, #000 70%, transparent 100%);
+}
+
+/* fio de luz de boteco (lâmpada pendurada) */
+.fundo-boteco::after {
+  content: '';
+  position: absolute;
+  top: -120px;
+  left: 50%;
+  width: 520px;
+  height: 520px;
+  margin-left: -260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 214, 140, 0.18), transparent 65%);
+  animation: lampada 7s ease-in-out infinite;
+}
+
+@keyframes lampada {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: translateX(-6px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(6px);
+  }
+}
+
+.bolha {
+  position: absolute;
+  bottom: -20px;
+  width: var(--tam, 8px);
+  height: var(--tam, 8px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.85), rgba(255, 244, 220, 0.25) 45%, transparent 70%);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: subir var(--dur, 14s) linear var(--atraso, 0s) infinite;
+}
+
+@keyframes subir {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.55;
+  }
+  90% {
+    opacity: 0.4;
+  }
+  100% {
+    transform: translate3d(var(--deriva, 12px), -110vh, 0);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .bolha {
+    display: none;
+  }
+}
