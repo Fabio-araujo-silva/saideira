@@ -1,4 +1,4 @@
-import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './cliente';
 import type { Cobranca, Envio, PlanoFechamento, RespostaGrupo, RoleCompleto, RoleResumo, Saldos } from './tipos';
 
@@ -56,6 +56,8 @@ export function usePlano(slug: string, roleId: string, versao: number | undefine
     queryFn: () => api<PlanoFechamento>('GET', `/api/grupos/${slug}/roles/${roleId}/plano`, { slug }),
     enabled: versao != null,
     staleTime: 0,
+    // ao mexer numa opção a versão muda: mantém a tela enquanto o plano novo chega
+    placeholderData: keepPreviousData,
   });
 }
 
