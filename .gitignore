@@ -15,6 +15,3 @@ dados/
 # saídas e rascunhos
 .vercel/
 tmp/
-
-.vercel
-.env*
