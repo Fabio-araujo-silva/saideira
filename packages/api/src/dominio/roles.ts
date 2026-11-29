@@ -72,6 +72,7 @@ export function apresentarDivisao(r: ResultadoDivisao) {
     totalContaCentavos: r.totalContaCentavos,
     totalDistribuidoCentavos: r.totalDistribuidoCentavos,
     servicoTotalCentavos: r.servicoTotalCentavos,
+    servicoDispensadoCentavos: r.servicoDispensadoCentavos,
     pendenteCentavos: r.pendenteCentavos,
     pendencias: r.pendencias.map((p) => ({
       itemId: p.itemId,

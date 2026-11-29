@@ -173,6 +173,8 @@ const EsquemaEditarRole = z.object({
       modo: z.enum(['proporcional', 'igual', 'nenhum']),
       percentual: z.number().min(0).max(30),
       valorFixoCentavos: z.number().int().min(0).nullable(),
+      /** Quem não quer pagar serviço (a parte dessas pessoas sai da conta). */
+      semServico: z.array(z.uuid()).max(100),
     })
     .partial()
     .optional(),
