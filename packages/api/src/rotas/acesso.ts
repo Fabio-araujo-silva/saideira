@@ -1,15 +1,15 @@
-import { desc, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { getConnInfo } from '@hono/node-server/conninfo';
 import { z } from 'zod';
 import { lerCorpo, type Ambiente, type Ctx } from '../ambiente';
-import { CONFIG_GRUPO_PADRAO, grupos, membros, sessoes, tentativasPin } from '../db/schema';
+import { CONFIG_GRUPO_PADRAO, grupos, membros, sessoes } from '../db/schema';
 import { apresentarGrupo, apresentarMembro, corDoNome } from '../dominio/apresentar';
 import { registrarAtividade } from '../dominio/atividades';
 import { grupoPorSlug, membrosDoGrupo } from '../dominio/carregar';
 import { EsquemaDadosMembro, normalizarDadosMembro } from '../dominio/membros';
-import { ErroApi } from '../erros';
-import { calcularTrava, conferirPin, hashPin } from '../seguranca/pin';
+import { conferirComTrava, sortearPin } from '../dominio/senhas';
+import { hashPin } from '../seguranca/pin';
 import { gerarSlug, gerarToken, hashToken } from '../seguranca/tokens';
 
 /**
@@ -20,21 +20,26 @@ export const rotasAcesso = new Hono<Ambiente>();
 
 const EsquemaCriarGrupo = z.object({
   nome: z.string().trim().min(1, 'Dê um nome pro grupo').max(60),
-  pin: z.string().regex(/^\d{4}$/, 'O PIN tem 4 números'),
+  /** Opcional: sem PIN, o servidor sorteia um (dá para ver e trocar nas configurações). */
+  pin: z
+    .string()
+    .regex(/^\d{4}$/, 'O PIN tem 4 números')
+    .optional(),
   voce: EsquemaDadosMembro,
 });
 
 rotasAcesso.post('/api/grupos', async (c) => {
-  const { db } = c.get('deps');
+  const { db, cofre } = c.get('deps');
   const corpo = await lerCorpo(c, EsquemaCriarGrupo);
   const dadosVoce = normalizarDadosMembro(corpo.voce);
-  const pinHash = await hashPin(corpo.pin);
+  const pin = corpo.pin ?? sortearPin();
+  const pinHash = await hashPin(pin);
   const token = gerarToken();
 
   const resultado = await db.transaction(async (tx) => {
     const [grupo] = await tx
       .insert(grupos)
-      .values({ slug: gerarSlug(), nome: corpo.nome, pinHash, config: CONFIG_GRUPO_PADRAO })
+      .values({ slug: gerarSlug(), nome: corpo.nome, pinHash, pinCifrado: cofre.cifrar(pin), config: CONFIG_GRUPO_PADRAO })
       .returning();
     const [eu] = await tx
       .insert(membros)
@@ -50,7 +55,7 @@ rotasAcesso.post('/api/grupos', async (c) => {
     return { grupo: grupo!, eu: eu! };
   });
 
-  return c.json({ token, grupo: apresentarGrupo(resultado.grupo), eu: apresentarMembro(resultado.eu) }, 201);
+  return c.json({ token, pin, grupo: apresentarGrupo(resultado.grupo), eu: apresentarMembro(resultado.eu) }, 201);
 });
 
 /** Nome do grupo para a tela do PIN (sem mais nada). */
@@ -67,26 +72,18 @@ rotasAcesso.post('/api/acesso/:slug', async (c) => {
   const grupo = await grupoPorSlug(db, c.req.param('slug'));
   const momento = agora();
 
-  if (grupo.travadoAte && grupo.travadoAte > momento) {
-    throw new ErroApi(429, 'pin_travado', 'Muitas tentativas erradas. Espera um pouco e tenta de novo.', {
-      travadoAte: grupo.travadoAte.toISOString(),
-    });
-  }
-
-  const ok = await conferirPin(pin, grupo.pinHash);
-  await db.insert(tentativasPin).values({ grupoId: grupo.id, ip: ipDe(c), sucesso: ok });
-
-  if (!ok) {
-    const recentes = await db
-      .select({ sucesso: tentativasPin.sucesso, criadoEm: tentativasPin.criadoEm })
-      .from(tentativasPin)
-      .where(eq(tentativasPin.grupoId, grupo.id))
-      .orderBy(desc(tentativasPin.criadoEm), desc(tentativasPin.id))
-      .limit(100);
-    const travaAte = calcularTrava(recentes, momento);
-    if (travaAte) await db.update(grupos).set({ travadoAte: travaAte }).where(eq(grupos.id, grupo.id));
-    throw new ErroApi(401, 'pin_errado', 'PIN errado.', { travadoAte: travaAte?.toISOString() ?? null });
-  }
+  await conferirComTrava(db, {
+    grupoId: grupo.id,
+    roleId: null,
+    pin,
+    hash: grupo.pinHash,
+    travadoAte: grupo.travadoAte,
+    ip: ipDe(c),
+    agora: momento,
+    travar: async (ate) => {
+      await db.update(grupos).set({ travadoAte: ate }).where(eq(grupos.id, grupo.id));
+    },
+  });
 
   const token = gerarToken();
   await db.insert(sessoes).values({
@@ -98,7 +95,7 @@ rotasAcesso.post('/api/acesso/:slug', async (c) => {
   return c.json({ token, grupo: apresentarGrupo(grupo), membros: lista.map((m) => apresentarMembro(m)) });
 });
 
-function ipDe(c: Ctx): string | null {
+export function ipDe(c: Ctx): string | null {
   const encaminhado = c.req.header('x-forwarded-for')?.split(',')[0]?.trim();
   if (encaminhado) return encaminhado;
   try {

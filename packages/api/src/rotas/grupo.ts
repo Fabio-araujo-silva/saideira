@@ -14,7 +14,7 @@ import { conferirPin, hashPin } from '../seguranca/pin';
 export const rotasGrupo = new Hono<Ambiente>();
 
 rotasGrupo.get('/', async (c) => {
-  const { db, mp, ia } = c.get('deps');
+  const { db, mp, ia, cofre } = c.get('deps');
   const grupo = c.get('grupo');
   const lista = await membrosDoGrupo(db, grupo.id);
   const comMp = await membrosComMercadoPago(
@@ -24,6 +24,8 @@ rotasGrupo.get('/', async (c) => {
   const eu = c.get('membro');
   return c.json({
     grupo: apresentarGrupo(grupo),
+    /** Quem já está no grupo pode ver o PIN para chamar mais gente. */
+    pin: grupo.pinCifrado ? cofre.decifrar(grupo.pinCifrado) : null,
     membros: lista.map((m) => apresentarMembro(m, comMp.has(m.id))),
     eu: eu ? apresentarMembro(eu, comMp.has(eu.id)) : null,
     recursos: { leituraComanda: ia != null, mercadoPagoOauth: mp.oauthDisponivel },
@@ -86,20 +88,26 @@ rotasGrupo.patch('/', async (c) => {
 });
 
 rotasGrupo.post('/pin', async (c) => {
-  const { db } = c.get('deps');
+  const { db, cofre } = c.get('deps');
   const grupo = c.get('grupo');
   const eu = membroObrigatorio(c);
   const corpo = await lerCorpo(
     c,
     z.object({
-      pinAtual: z.string(),
+      /** Obrigatório só em grupos antigos, cujo PIN não dá para mostrar. */
+      pinAtual: z.string().optional(),
       pinNovo: z.string().regex(/^\d{4}$/, 'O PIN tem 4 números'),
       /** Derruba os outros aparelhos (útil se o PIN vazou). */
       desconectarOutros: z.boolean().default(false),
     }),
   );
-  if (!(await conferirPin(corpo.pinAtual, grupo.pinHash))) throw new ErroApi(401, 'pin_errado', 'O PIN atual não confere.');
-  await db.update(grupos).set({ pinHash: await hashPin(corpo.pinNovo) }).where(eq(grupos.id, grupo.id));
+  if (!grupo.pinCifrado && !(await conferirPin(corpo.pinAtual ?? '', grupo.pinHash))) {
+    throw new ErroApi(401, 'pin_errado', 'O PIN atual não confere.');
+  }
+  await db
+    .update(grupos)
+    .set({ pinHash: await hashPin(corpo.pinNovo), pinCifrado: cofre.cifrar(corpo.pinNovo) })
+    .where(eq(grupos.id, grupo.id));
   if (corpo.desconectarOutros) {
     await db
       .update(sessoes)
