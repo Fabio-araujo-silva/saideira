@@ -7,6 +7,11 @@
 <p align="center"><b>Racha a conta do boteco sem esforço.</b><br/>
 Tira a foto da comanda, toca em quem consumiu o quê, e cada um recebe no WhatsApp o Pix com o valor certo.</p>
 
+<p align="center">
+  <a href="docs/demo.mp4"><img src="docs/demo-capa.png" width="300" alt="Demo da Saideira em 30 segundos: comanda, de quem é, microfone, serviço, extrato por pessoa e Pix no zap" /></a><br/>
+  <sub>▶ <a href="docs/demo.mp4">Assistir a demo (30 s)</a></sub>
+</p>
+
 ---
 
 ## Como funciona
