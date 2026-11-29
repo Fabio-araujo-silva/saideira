@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Comanda de teste · Saideira</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: #1e2a24;
+        color: #f3efe4;
+        font-family: 'Patrick Hand', 'Segoe Print', 'Comic Sans MS', cursive;
+        display: grid;
+        justify-items: center;
+        gap: 18px;
+        padding: 24px 16px 40px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.6rem;
+        font-weight: 400;
+      }
+      p {
+        margin: 0;
+        max-width: 520px;
+        text-align: center;
+        color: rgba(243, 239, 228, 0.72);
+        font-size: 1.05rem;
+      }
+      .botoes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+      }
+      button,
+      a.botao {
+        font: inherit;
+        font-size: 1.1rem;
+        min-height: 46px;
+        padding: 0 18px;
+        border-radius: 14px 4px 12px 5px;
+        border: 2px solid rgba(243, 239, 228, 0.55);
+        background: none;
+        color: #f3efe4;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+      }
+      button.principal {
+        background: #f6d66b;
+        border-color: #f6d66b;
+        color: #17211c;
+      }
+      label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 1.05rem;
+      }
+      canvas {
+        max-width: 100%;
+        height: auto;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      }
+      .gabarito {
+        width: min(100%, 520px);
+        font-size: 1rem;
+        color: rgba(243, 239, 228, 0.72);
+      }
+      .gabarito summary {
+        cursor: pointer;
+        color: #f6d66b;
+      }
+      .gabarito pre {
+        white-space: pre-wrap;
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Comanda de teste</h1>
+    <p>Cada clique em "Nova comanda" sorteia outro boteco. No PC: baixe a imagem e use em "Tirar foto". No celular: fotografe a tela.</p>
+
+    <div class="botoes">
+      <button class="principal" id="nova">Nova comanda</button>
+      <a class="botao" id="baixar" download="comanda.jpg">Baixar imagem</a>
+    </div>
+    <div class="botoes">
+      <label><input type="checkbox" id="foto" checked /> cara de foto (torta, sombra)</label>
+      <label><input type="checkbox" id="dificil" /> modo difícil (amassada, desbotada)</label>
+    </div>
+
+    <canvas id="tela" width="760" height="1100" aria-label="Comanda fictícia"></canvas>
+
+    <details class="gabarito">
+      <summary>Gabarito (o que a IA deveria ler)</summary>
+      <pre id="resposta"></pre>
+    </details>
+
+    <script>
+      // Tudo fictício: bares, endereços e itens inventados para testar a leitura.
+      const BARES = [
+        ['BAR DO ZE', 'R. das Acacias, 120 - Centro'],
+        ['BOTECO DA ESQUINA', 'Av. Brasil, 2041 - Vila Nova'],
+        ['CHOPERIA CANECAO', 'R. XV de Novembro, 88'],
+        ['BAR E RESTAURANTE SAO JORGE', 'Pca. da Matriz, 7'],
+        ['BUTECO DO ALEMAO', 'R. Sete de Setembro, 455'],
+        ['ESPETINHO DO TIAO', 'Av. Sao Carlos, 3300 - Lj 2'],
+      ];
+      // [texto na comanda, nome por extenso, preço em centavos]
+      const ITENS = [
+        ['CHOPP BRAHMA 300ML', 'Chopp Brahma 300ml', 990],
+        ['CHOPP PILSEN 500ML', 'Chopp Pilsen 500ml', 1490],
+        ['CERV ORIGINAL 600ML', 'Cerveja Original 600ml', 1890],
+        ['CERV HEINEKEN LN', 'Heineken long neck', 1290],
+        ['PORC FRITAS CHEDDAR', 'Porção de fritas com cheddar', 4290],
+        ['PORC FRITAS SIMPLES', 'Porção de fritas', 2990],
+        ['ISCA TILAPIA', 'Isca de tilápia', 5890],
+        ['CALABRESA ACEB', 'Calabresa acebolada', 3990],
+        ['BOLINHO BACALHAU 6UN', 'Bolinho de bacalhau (6 un)', 3600],
+        ['PASTEL CARNE', 'Pastel de carne', 900],
+        ['FRANGO A PASSARINHO', 'Frango a passarinho', 4590],
+        ['CAIPIRINHA LIMAO', 'Caipirinha de limão', 2200],
+        ['CAIPIROSKA MORANGO', 'Caipiroska de morango', 2600],
+        ['DOSE CACHACA', 'Dose de cachaça', 800],
+        ['REFRI LT COCA', 'Refrigerante lata Coca-Cola', 700],
+        ['REFRI LT GUARANA', 'Refrigerante lata Guaraná', 650],
+        ['AGUA S/ GAS', 'Água sem gás', 500],
+        ['SUCO LARANJA 500ML', 'Suco de laranja 500ml', 1100],
+        ['TORRESMO PORC', 'Porção de torresmo', 3200],
+        ['ESPETO CARNE', 'Espetinho de carne', 1200],
+      ];
+
+      const tela = document.getElementById('tela');
+      const ctx = tela.getContext('2d');
+      const reais = (c) => (c / 100).toFixed(2).replace('.', ',');
+      const sortear = (n) => Math.floor(Math.random() * n);
+      const embaralhar = (l) => l.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+
+      function gerar() {
+        const [nome, endereco] = BARES[sortear(BARES.length)];
+        const escolhidos = embaralhar(ITENS).slice(0, 5 + sortear(4));
+        const linhas = escolhidos.map(([texto, extenso, preco]) => {
+          const qtd = /CHOPP|CERV|REFRI|CAIPI|DOSE|PASTEL|ESPETO|AGUA/.test(texto) ? 1 + sortear(7) : 1 + sortear(2);
+          return { texto, extenso, preco, qtd, total: preco * qtd };
+        });
+        const pessoas = 3 + sortear(4);
+        const couvert = Math.random() < 0.5 ? { qtd: pessoas, preco: [1000, 1200, 1500][sortear(3)] } : null;
+        const desconto = Math.random() < 0.2 ? 500 * (1 + sortear(4)) : 0;
+        const consumo = linhas.reduce((s, l) => s + l.total, 0);
+        const servico = Math.random() < 0.85 ? Math.round(consumo * 0.1) : 0;
+        const subtotal = consumo + (couvert ? couvert.qtd * couvert.preco : 0) - desconto;
+        const total = subtotal + servico;
+        const mesa = 1 + sortear(30);
+        const agora = new Date();
+        return { nome, endereco, linhas, couvert, desconto, consumo, servico, subtotal, total, mesa, agora };
+      }
+
+      function desenhar(c) {
+        const foto = document.getElementById('foto').checked;
+        const dificil = document.getElementById('dificil').checked;
+        const W = tela.width;
+        const H = tela.height;
+        ctx.save();
+        ctx.fillStyle = foto ? '#6f6656' : '#cfc8b8';
+        ctx.fillRect(0, 0, W, H);
+
+        // papel
+        const larg = 520;
+        const x0 = (W - larg) / 2;
+        let y = 70;
+        const linhaH = 30;
+        const altura = 360 + (c.linhas.length + (c.couvert ? 1 : 0) + (c.desconto ? 1 : 0)) * linhaH * 1.45 + 150;
+        if (foto) {
+          ctx.translate(W / 2, H / 2);
+          ctx.rotate((sortear(2) ? -1 : 1) * (0.015 + Math.random() * 0.025));
+          ctx.translate(-W / 2, -H / 2);
+          ctx.shadowColor = 'rgba(0,0,0,.45)';
+          ctx.shadowBlur = 24;
+          ctx.shadowOffsetY = 10;
+        }
+        ctx.fillStyle = '#fbf8f0';
+        ctx.fillRect(x0, 40, larg, altura);
+        ctx.shadowColor = 'transparent';
+
+        const tinta = dificil ? 'rgba(40,40,40,.62)' : '#222';
+        ctx.fillStyle = tinta;
+        ctx.textBaseline = 'top';
+        const esq = x0 + 26;
+        const dir = x0 + larg - 26;
+        const centro = (t, tam = 22, negrito = false) => {
+          ctx.font = `${negrito ? 'bold ' : ''}${tam}px "Courier New", monospace`;
+          ctx.textAlign = 'center';
+          ctx.fillText(t, x0 + larg / 2, y);
+          y += tam + 10;
+        };
+        const linha = (a, b, negrito = false) => {
+          ctx.font = `${negrito ? 'bold ' : ''}21px "Courier New", monospace`;
+          ctx.textAlign = 'left';
+          ctx.fillText(a, esq, y);
+          ctx.textAlign = 'right';
+          ctx.fillText(b, dir, y);
+          y += linhaH;
+        };
+        const tracejado = () => {
+          ctx.save();
+          ctx.strokeStyle = tinta;
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.moveTo(esq, y + 4);
+          ctx.lineTo(dir, y + 4);
+          ctx.stroke();
+          ctx.restore();
+          y += 16;
+        };
+
+        centro(c.nome, 28, true);
+        centro(c.endereco, 19);
+        centro(`MESA ${c.mesa} - CONFERENCIA DE CONTA`, 19);
+        tracejado();
+        linha('QTD DESCRICAO', 'TOTAL');
+        tracejado();
+        for (const l of c.linhas) {
+          linha(`${l.qtd} ${l.texto}`, reais(l.total));
+          if (l.qtd > 1) {
+            ctx.font = '18px "Courier New", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(`  (${l.qtd} x ${reais(l.preco)})`, esq, y - 6);
+            y += 18;
+          }
+        }
+        if (c.couvert) linha(`${c.couvert.qtd} COUVERT ARTISTICO`, reais(c.couvert.qtd * c.couvert.preco));
+        if (c.desconto) linha('DESCONTO CORTESIA', `-${reais(c.desconto)}`);
+        tracejado();
+        linha('SUBTOTAL', reais(c.subtotal));
+        if (c.servico) linha(c.couvert ? 'SERVICO 10% (S/COUVERT)' : 'SERVICO 10%', reais(c.servico));
+        linha('TOTAL', reais(c.total), true);
+        tracejado();
+        centro('OBRIGADO, VOLTE SEMPRE!', 19);
+        centro(c.agora.toLocaleString('pt-BR').slice(0, 17), 18);
+
+        if (dificil) {
+          // vincos e manchas de papel amassado
+          for (let i = 0; i < 5; i++) {
+            ctx.strokeStyle = `rgba(0,0,0,${0.05 + Math.random() * 0.08})`;
+            ctx.lineWidth = 1 + Math.random() * 2;
+            ctx.beginPath();
+            ctx.moveTo(x0, 40 + Math.random() * altura);
+            ctx.lineTo(x0 + larg, 40 + Math.random() * altura);
+            ctx.stroke();
+          }
+          for (let i = 0; i < 3; i++) {
+            const g = ctx.createRadialGradient(x0 + Math.random() * larg, 60 + Math.random() * altura, 5, x0 + Math.random() * larg, 60 + Math.random() * altura, 120);
+            g.addColorStop(0, 'rgba(160,120,60,.16)');
+            g.addColorStop(1, 'rgba(160,120,60,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(x0, 40, larg, altura);
+          }
+        }
+        ctx.restore();
+
+        if (foto) {
+          // granulado de câmera
+          const img = ctx.getImageData(0, 0, W, H);
+          for (let i = 0; i < img.data.length; i += 4) {
+            const n = (Math.random() - 0.5) * (dificil ? 34 : 14);
+            img.data[i] += n;
+            img.data[i + 1] += n;
+            img.data[i + 2] += n;
+          }
+          ctx.putImageData(img, 0, 0);
+        }
+
+        document.getElementById('baixar').href = tela.toDataURL('image/jpeg', 0.9);
+        const gab = [
+          `${c.nome} — mesa ${c.mesa}`,
+          ...c.linhas.map((l) => `${l.qtd}× ${l.extenso} — R$ ${reais(l.total)}`),
+          c.couvert ? `${c.couvert.qtd}× Couvert artístico — R$ ${reais(c.couvert.qtd * c.couvert.preco)} (sem serviço)` : null,
+          c.desconto ? `Desconto — -R$ ${reais(c.desconto)}` : null,
+          `Subtotal: R$ ${reais(c.subtotal)}`,
+          c.servico ? `Serviço: R$ ${reais(c.servico)}` : 'Sem serviço',
+          `Total: R$ ${reais(c.total)}`,
+        ].filter(Boolean);
+        document.getElementById('resposta').textContent = gab.join('\n');
+      }
+
+      let atual = gerar();
+      const redesenhar = () => desenhar(atual);
+      document.getElementById('nova').onclick = () => {
+        atual = gerar();
+        redesenhar();
+      };
+      document.getElementById('foto').onchange = redesenhar;
+      document.getElementById('dificil').onchange = redesenhar;
+      document.fonts.ready.then(redesenhar);
+    </script>
+  </body>
+</html>
