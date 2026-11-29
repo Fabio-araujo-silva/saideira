@@ -9,6 +9,7 @@ import { Avatar } from '../componentes/Avatar';
 import { useAvisos } from '../componentes/Avisos';
 import { BarraFixa, Carregando, Interruptor, Segmentado } from '../componentes/Controles';
 import { primeiroNome, reais } from '../util/formato';
+import { Icone } from '../componentes/Icone';
 
 type Proposta = PlanoFechamento['propostas'][number];
 
@@ -85,7 +86,7 @@ export function Fechar() {
     <main className="pagina" style={{ paddingBottom: 140 }}>
       <header className="cabecalho">
         <Link to={`/g/${slug}/r/${roleId}`} className="botao botao--icone" aria-label="Voltar">
-          ‹
+          <Icone nome="voltar" />
         </Link>
         <h1 className="letreiro">
           <span className="sobre">{r.nome}</span>
@@ -93,7 +94,7 @@ export function Fechar() {
         </h1>
       </header>
 
-      <section className="vidro cartao coluna">
+      <section className="quadro cartao coluna">
         <div className="linha linha--entre">
           <span className="discreto">Conta</span>
           <strong className="letreiro dinheiro" style={{ fontSize: '1.6rem' }}>
@@ -105,8 +106,8 @@ export function Fechar() {
           valor={p.modo}
           aoMudar={(v) => void editar({ modoPagamento: v })}
           opcoes={[
-            { valor: 'um_paga', rotulo: '💳 Alguém pagou' },
-            { valor: 'maquininha', rotulo: '🧾 Cada um na máquina' },
+            { valor: 'um_paga', rotulo: 'alguém pagou' },
+            { valor: 'maquininha', rotulo: 'cada um na maquininha' },
           ]}
         />
         {umPaga && (
@@ -145,16 +146,16 @@ export function Fechar() {
       </section>
 
       {p.bloqueios.map((b) => (
-        <div key={b.codigo} className="vidro cartao" style={{ borderColor: 'rgba(239,93,71,.6)' }}>
-          ⛔ {b.mensagem}{' '}
+        <div key={b.codigo} className="quadro cartao" style={{ borderColor: 'rgba(239,93,71,.6)' }}>
+          {b.mensagem}{' '}
           <Link to={`/g/${slug}/r/${roleId}`}>Voltar pros itens</Link>
         </div>
       ))}
       {p.avisos
         .filter((a) => a.codigo !== 'sem_whatsapp')
         .map((a, i) => (
-          <div key={i} className="vidro cartao mini" style={{ color: '#ffd98a' }}>
-            ⚠️ {a.mensagem}{' '}
+          <div key={i} className="quadro cartao mini" style={{ color: '#ffd98a' }}>
+            {a.mensagem}{' '}
             {a.membroId === grupo.data.eu?.id && (
               <Link to={`/g/${slug}/eu`} style={{ fontWeight: 700 }}>
                 Ajustar
@@ -182,7 +183,7 @@ export function Fechar() {
       {umPaga && (
         <section className="secao">
           <h2>Pagou a própria parte na maquininha?</h2>
-          <div className="vidro cartao coluna">
+          <div className="quadro cartao coluna">
             {p.partes
               .filter((x) => x.membroId !== p.pagadorId)
               .map((x) => {
@@ -206,7 +207,7 @@ export function Fechar() {
       )}
 
       {!umPaga && (
-        <section className="vidro cartao coluna">
+        <section className="quadro cartao coluna">
           {p.partes.map((x) => {
             const m = membros.get(x.membroId);
             return (
@@ -226,10 +227,10 @@ export function Fechar() {
       )}
 
       <button className="botao botao--pequeno" style={{ justifySelf: 'center' }} onClick={() => setMaisOpcoes((v) => !v)}>
-        ⚙︎ {maisOpcoes ? 'Menos opções' : 'Mais opções'}
+        <Icone nome="ajustes" tam={20} /> {maisOpcoes ? 'menos opções' : 'mais opções'}
       </button>
       {maisOpcoes && (
-        <section className="vidro cartao coluna">
+        <section className="quadro cartao coluna">
           <strong>Taxa de serviço</strong>
           <Segmentado
             rotulo="Taxa de serviço"
@@ -299,7 +300,7 @@ function CartaoDevedor({
   }
 
   return (
-    <article className="vidro devedor">
+    <article className="devedor">
       <div className="devedor__topo">
         {m && <Avatar membro={m} tam={38} />}
         <div>

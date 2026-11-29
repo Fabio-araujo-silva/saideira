@@ -6,7 +6,7 @@ import type { Grupo, Membro } from '../api/tipos';
 import { vibrar } from '../util/formato';
 
 /**
- * Teclado de PIN de vidro. Errou? O visor treme. Muitos erros? Avisa até
+ * Teclado de PIN desenhado a giz. Errou? O visor treme. Muitos erros? Avisa até
  * quando está travado.
  */
 export function EntrarGrupo({ slug, aoEntrar }: { slug: string; aoEntrar: () => void }) {
@@ -51,7 +51,7 @@ export function EntrarGrupo({ slug, aoEntrar }: { slug: string; aoEntrar: () => 
   if (info.isError) {
     return (
       <main className="pagina">
-        <div className="vidro cartao vazio">
+        <div className="quadro cartao vazio">
           <p className="letreiro" style={{ fontSize: '1.4rem' }}>Grupo não encontrado</p>
           <p className="discreto">Confere se o link está completo.</p>
         </div>
@@ -83,9 +83,8 @@ export function EntrarGrupo({ slug, aoEntrar }: { slug: string; aoEntrar: () => 
               width: 18,
               height: 18,
               borderRadius: '50%',
-              border: '2px solid rgba(255,244,220,.7)',
-              background: i < pin.length ? 'linear-gradient(180deg,#ffd36b,#e08a12)' : 'transparent',
-              boxShadow: i < pin.length ? '0 0 14px rgba(246,183,60,.6)' : 'none',
+              border: '2px solid var(--giz-linha)',
+              background: i < pin.length ? 'var(--amarelo)' : 'transparent',
               transition: 'all .2s',
             }}
           />
@@ -102,8 +101,8 @@ export function EntrarGrupo({ slug, aoEntrar }: { slug: string; aoEntrar: () => 
           ) : (
             <button
               key={i}
-              className="vidro"
-              style={{ aspectRatio: '1', borderRadius: '50%', fontSize: d === '⌫' ? '1.4rem' : '1.7rem', fontWeight: 600 }}
+              className="quadro"
+              style={{ aspectRatio: '1', borderRadius: '50% 46% 52% 48% / 48% 52% 46% 50%', fontSize: d === '⌫' ? '1.5rem' : '2rem', fontFamily: 'var(--fonte-titulo)', fontWeight: 700 }}
               disabled={enviando}
               onClick={() => (d === '⌫' ? setPin((p) => p.slice(0, -1)) : tecla(d))}
               aria-label={d === '⌫' ? 'Apagar' : d}

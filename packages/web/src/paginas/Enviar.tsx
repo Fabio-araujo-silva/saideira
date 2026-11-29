@@ -8,6 +8,7 @@ import { Avatar } from '../componentes/Avatar';
 import { useAvisos } from '../componentes/Avisos';
 import { BarraFixa, Carregando, Folha } from '../componentes/Controles';
 import { reais } from '../util/formato';
+import { Icone } from '../componentes/Icone';
 
 const ROTULO: Record<Envio['tipo'], string> = {
   cobranca: 'cobrança',
@@ -59,7 +60,7 @@ export function Enviar() {
     <main className="pagina" style={{ paddingBottom: 140 }}>
       <header className="cabecalho">
         <Link to={`/g/${slug}`} className="botao botao--icone" aria-label="Início">
-          ‹
+          <Icone nome="voltar" />
         </Link>
         <h1 className="letreiro">
           <span className="sobre">{role.data?.role.nome}</span>
@@ -69,7 +70,7 @@ export function Enviar() {
 
       <div className="lousa">
         <p className="giz" style={{ margin: 0 }}>
-          {faltam === 0 ? 'Tudo enviado! Agora é só esperar o Pix cair. 🍻' : `Faltam ${faltam}. Toca em cada um: abre o zap da pessoa com a mensagem pronta, é só mandar.`}
+          {faltam === 0 ? 'Tudo enviado! Agora é só esperar o Pix cair.' : `Faltam ${faltam}. Toca em cada um: abre o zap da pessoa com a mensagem pronta, é só mandar.`}
         </p>
       </div>
 
@@ -78,7 +79,7 @@ export function Enviar() {
           const m = membros.get(e.membroId);
           const paga = e.statusCobranca === 'paga';
           return (
-            <article key={e.id} className={`vidro envio ${e.enviadoEm && !paga ? 'envio--feito' : ''}`}>
+            <article key={e.id} className={`envio ${e.enviadoEm && !paga ? 'envio--feito' : ''}`}>
               {m && <Avatar membro={m} tam={40} />}
               <button style={{ flex: 1, textAlign: 'left' }} onClick={() => setVendo(e)}>
                 <strong>{e.nome}</strong>
@@ -88,7 +89,7 @@ export function Enviar() {
                 </div>
               </button>
               {paga ? (
-                <span className="etiqueta etiqueta--ok">pago ✓</span>
+                <span className="etiqueta etiqueta--ok">pago</span>
               ) : (
                 <button className={`botao botao--pequeno ${e.enviadoEm ? '' : 'botao--zap'}`} onClick={() => void enviar(e)}>
                   {e.enviadoEm ? 'De novo' : 'Mandar'}
@@ -101,7 +102,7 @@ export function Enviar() {
 
       {resumo && (
         <button className="botao" onClick={() => void copiar(resumo, 'Resumo copiado. Cola no grupo da galera!')}>
-          📋 Copiar resumo pro grupo
+          Copiar resumo pro grupo da galera
         </button>
       )}
 

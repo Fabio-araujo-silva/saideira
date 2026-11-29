@@ -4,6 +4,7 @@ import { api } from '../api/cliente';
 import { sessoes } from '../api/sessoes';
 import type { Grupo, Membro } from '../api/tipos';
 import { useAvisos } from '../componentes/Avisos';
+import { Icone } from '../componentes/Icone';
 
 export function CriarGrupo() {
   const [nome, setNome] = useState('');
@@ -36,12 +37,12 @@ export function CriarGrupo() {
     <main className="pagina">
       <header className="cabecalho">
         <button className="botao botao--icone" onClick={() => navegar(-1)} aria-label="Voltar">
-          ‹
+          <Icone nome="voltar" />
         </button>
         <h1 className="letreiro">Novo grupo</h1>
       </header>
 
-      <section className="vidro cartao coluna">
+      <section className="quadro cartao coluna">
         <label className="campo">
           <span>Nome do grupo</span>
           <input className="entrada" placeholder="Quinta do bar do Zé" value={nome} onChange={(e) => setNome(e.target.value)} autoFocus />
@@ -60,7 +61,7 @@ export function CriarGrupo() {
         </label>
       </section>
 
-      <section className="vidro cartao coluna">
+      <section className="quadro cartao coluna">
         <h2 className="mini" style={{ textTransform: 'uppercase', letterSpacing: '.1em' }}>
           Você
         </h2>

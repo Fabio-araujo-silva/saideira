@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router';
 import { useRoles } from '../api/consultas';
 import { Carregando } from '../componentes/Controles';
 import { dataHora, reais } from '../util/formato';
+import { Icone } from '../componentes/Icone';
 
 const STATUS = {
   aberto: { rotulo: 'aberto', classe: 'etiqueta--alerta' },
@@ -18,7 +19,7 @@ export function Roles() {
       <header className="cabecalho">
         <h1 className="letreiro">Rolês</h1>
         <Link to={`/g/${slug}/novo-role`} className="botao botao--chope botao--pequeno" style={{ textDecoration: 'none' }}>
-          ＋ Novo
+          <Icone nome="mais" tam={20} /> Novo
         </Link>
       </header>
       {roles.data.roles.length === 0 && (
@@ -27,7 +28,7 @@ export function Roles() {
         </div>
       )}
       {roles.data.roles.map((r) => (
-        <Link key={r.id} to={`/g/${slug}/r/${r.id}`} className="vidro cartao" style={{ textDecoration: 'none', color: 'inherit', display: 'grid', gap: 4 }}>
+        <Link key={r.id} to={`/g/${slug}/r/${r.id}`} className="quadro cartao" style={{ textDecoration: 'none', color: 'inherit', display: 'grid', gap: 4 }}>
           <div className="linha linha--entre">
             <strong>{r.nome}</strong>
             <span className="dinheiro" style={{ fontWeight: 700 }}>{reais(r.totalContaCentavos)}</span>

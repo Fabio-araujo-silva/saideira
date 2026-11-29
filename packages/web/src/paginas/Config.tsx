@@ -5,6 +5,7 @@ import { api } from '../api/cliente';
 import { chaves, useGrupo } from '../api/consultas';
 import type { ConfigGrupo, Grupo } from '../api/tipos';
 import { useAvisos } from '../componentes/Avisos';
+import { Icone } from '../componentes/Icone';
 import { CampoDinheiro, Carregando, Interruptor, Segmentado } from '../componentes/Controles';
 import { tempoAtras } from '../util/formato';
 
@@ -79,12 +80,12 @@ function ConfigForm({ slug, grupo, membros }: { slug: string; grupo: Grupo; memb
     <main className="pagina">
       <header className="cabecalho">
         <Link to={`/g/${slug}/galera`} className="botao botao--icone" aria-label="Voltar">
-          ‹
+          <Icone nome="voltar" />
         </Link>
         <h1 className="letreiro">Configurações</h1>
       </header>
 
-      <section className="vidro cartao coluna">
+      <section className="quadro cartao coluna">
         <label className="campo">
           <span>Nome do grupo</span>
           <input className="entrada" value={nome} onChange={(e) => setNome(e.target.value)} />
@@ -93,7 +94,7 @@ function ConfigForm({ slug, grupo, membros }: { slug: string; grupo: Grupo; memb
 
       <section className="secao">
         <h2>Cobrança</h2>
-        <div className="vidro cartao coluna">
+        <div className="quadro cartao coluna">
           <CampoDinheiro rotulo="Só cobrar a partir de (valor mínimo)" centavos={c.valorMinimoCentavos} aoMudar={(v) => setC({ ...c, valorMinimoCentavos: v ?? 0 })} />
           <p className="mini" style={{ margin: '-6px 0 0' }}>
             Abaixo disso a pessoa só é avisada e o valor fica anotado pra próxima.
@@ -127,7 +128,7 @@ function ConfigForm({ slug, grupo, membros }: { slug: string; grupo: Grupo; memb
         </div>
       </section>
 
-      <details className="vidro cartao">
+      <details className="quadro cartao">
         <summary style={{ cursor: 'pointer', fontWeight: 650 }}>Avançado</summary>
         <div className="coluna" style={{ marginTop: 12 }}>
           <span className="mini">Taxa de serviço padrão dos rolês</span>
@@ -159,7 +160,7 @@ function ConfigForm({ slug, grupo, membros }: { slug: string; grupo: Grupo; memb
 
       <section className="secao">
         <h2>Trocar PIN</h2>
-        <div className="vidro cartao coluna">
+        <div className="quadro cartao coluna">
           <div className="linha">
             <input className="entrada" inputMode="numeric" maxLength={4} placeholder="atual" value={pinAtual} onChange={(e) => setPinAtual(e.target.value.replace(/\D/g, ''))} />
             <input className="entrada" inputMode="numeric" maxLength={4} placeholder="novo" value={pinNovo} onChange={(e) => setPinNovo(e.target.value.replace(/\D/g, ''))} />
@@ -172,7 +173,7 @@ function ConfigForm({ slug, grupo, membros }: { slug: string; grupo: Grupo; memb
 
       <section className="secao">
         <h2>Quem fez o quê</h2>
-        <div className="vidro cartao coluna" style={{ gap: 8 }}>
+        <div className="quadro cartao coluna" style={{ gap: 8 }}>
           {atividades.data?.atividades.map((a) => (
             <div key={a.id} className="linha linha--entre mini">
               <span>

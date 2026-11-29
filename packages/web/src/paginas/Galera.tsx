@@ -7,6 +7,7 @@ import type { Membro } from '../api/tipos';
 import { Avatar } from '../componentes/Avatar';
 import { useAvisos } from '../componentes/Avisos';
 import { Carregando, Folha } from '../componentes/Controles';
+import { Icone } from '../componentes/Icone';
 
 /** A galera do grupo: cadastrar quem sempre sai junto e convidar pelo link. */
 export function Galera() {
@@ -37,7 +38,7 @@ export function Galera() {
           Galera
         </h1>
         <Link to={`/g/${slug}/config`} className="botao botao--icone" aria-label="Configurações do grupo">
-          ⚙︎
+          <Icone nome="ajustes" />
         </Link>
       </header>
 
@@ -51,7 +52,7 @@ export function Galera() {
 
       <section className="coluna" style={{ gap: 8 }}>
         {grupo.data.membros.map((m) => (
-          <button key={m.id} className="vidro cartao linha" style={{ textAlign: 'left' }} onClick={() => setEditando(m)}>
+          <button key={m.id} className="quadro cartao linha" style={{ textAlign: 'left' }} onClick={() => setEditando(m)}>
             <Avatar membro={m} tam={40} />
             <span style={{ flex: 1 }}>
               <strong>{m.nome}</strong>
@@ -62,16 +63,16 @@ export function Galera() {
                 {m.mercadoPagoConectado ? ' · Mercado Pago' : ''}
               </div>
             </span>
-            <span aria-hidden="true">›</span>
+            <Icone nome="seguir" tam={22} />
           </button>
         ))}
       </section>
 
       <button className="botao botao--chope botao--grande" onClick={() => setEditando('novo')}>
-        ＋ Cadastrar alguém
+        <Icone nome="mais" /> Cadastrar alguém
       </button>
       <button className="botao" onClick={() => void convidar()}>
-        🔗 Convidar pelo link
+        <Icone nome="zap" /> Convidar pelo link
       </button>
 
       <Folha aberta={editando != null} aoFechar={() => setEditando(null)} titulo={editando === 'novo' ? 'Nova pessoa' : 'Editar'}>
@@ -127,7 +128,7 @@ export function FormMembro({ slug, membro, aoTerminar }: { slug: string; membro:
       <div className="linha" style={{ alignItems: 'end' }}>
         <label className="campo" style={{ width: 76 }}>
           <span>Emoji</span>
-          <input className="entrada" value={emoji} maxLength={4} onChange={(e) => setEmoji(e.target.value)} placeholder="🍺" style={{ textAlign: 'center' }} />
+          <input className="entrada" value={emoji} maxLength={4} onChange={(e) => setEmoji(e.target.value)} placeholder=":)" style={{ textAlign: 'center' }} />
         </label>
         <label className="campo" style={{ flex: 1 }}>
           <span>Nome</span>

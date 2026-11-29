@@ -8,6 +8,7 @@ import { Avatar } from '../componentes/Avatar';
 import { useAvisos } from '../componentes/Avisos';
 import { Carregando } from '../componentes/Controles';
 import { vibrar } from '../util/formato';
+import { Icone } from '../componentes/Icone';
 
 /**
  * Criar rolê em dois toques: a galera de sempre já vem marcada (pela
@@ -58,14 +59,14 @@ export function NovoRole() {
     <main className="pagina">
       <header className="cabecalho">
         <Link to={`/g/${slug}`} className="botao botao--icone" aria-label="Voltar">
-          ‹
+          <Icone nome="voltar" />
         </Link>
         <h1 className="letreiro">Novo rolê</h1>
       </header>
 
       <section className="secao">
         <h2>Quem tá na mesa? ({marcados.size})</h2>
-        <div className="vidro cartao linha" style={{ flexWrap: 'wrap', gap: 8 }}>
+        <div className="quadro cartao linha" style={{ flexWrap: 'wrap', gap: 8 }}>
           {membros.map((m) => {
             const ativo = marcados.has(m.id);
             return (
@@ -90,7 +91,7 @@ export function NovoRole() {
             );
           })}
           <Link to={`/g/${slug}/galera`} className="chip chip--sem-avatar" style={{ textDecoration: 'none', color: 'inherit' }}>
-            ＋ alguém novo
+            <Icone nome="mais" tam={20} /> alguém novo
           </Link>
         </div>
         <p className="mini" style={{ padding: '0 4px' }}>
@@ -98,7 +99,7 @@ export function NovoRole() {
         </p>
       </section>
 
-      <section className="vidro cartao coluna">
+      <section className="quadro cartao coluna">
         <label className="campo">
           <span>Nome</span>
           <input className="entrada" value={nome} onChange={(e) => setNome(e.target.value)} />
@@ -110,7 +111,7 @@ export function NovoRole() {
       </section>
 
       <button className="botao botao--chope botao--grande" onClick={() => void criar()} disabled={criando || marcados.size === 0}>
-        {criando ? 'Puxando as cadeiras…' : 'Bora 🍻'}
+        {criando ? 'Puxando as cadeiras…' : 'Bora'}
       </button>
     </main>
   );

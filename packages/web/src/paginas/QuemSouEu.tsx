@@ -6,6 +6,7 @@ import { sessoes } from '../api/sessoes';
 import type { Membro } from '../api/tipos';
 import { Avatar } from '../componentes/Avatar';
 import { useAvisos } from '../componentes/Avisos';
+import { Icone } from '../componentes/Icone';
 import { Carregando } from '../componentes/Controles';
 
 /** Depois do PIN: "Quem é você?" — escolhe na lista ou se cadastra. */
@@ -42,16 +43,16 @@ export function QuemSouEu({ slug }: { slug: string }) {
 
       <section className="coluna">
         {grupo.data.membros.map((m) => (
-          <button key={m.id} className="vidro cartao linha" onClick={() => escolher({ membroId: m.id })} style={{ textAlign: 'left' }}>
+          <button key={m.id} className="quadro cartao linha" onClick={() => escolher({ membroId: m.id })} style={{ textAlign: 'left' }}>
             <Avatar membro={m} tam={40} />
             <span style={{ fontWeight: 650, fontSize: '1.05rem', flex: 1 }}>{m.nome}</span>
-            <span aria-hidden="true">›</span>
+            <Icone nome="seguir" tam={22} />
           </button>
         ))}
       </section>
 
       {novo ? (
-        <section className="vidro cartao coluna">
+        <section className="quadro cartao coluna">
           <label className="campo">
             <span>Seu nome</span>
             <input className="entrada" value={nome} onChange={(e) => setNome(e.target.value)} autoFocus />

@@ -24,7 +24,7 @@ export function PaginaPublica() {
   if (dados.isError) {
     return (
       <main className="pagina">
-        <div className="vidro cartao vazio">
+        <div className="quadro cartao vazio">
           <p className="letreiro" style={{ fontSize: '1.4rem' }}>Link não encontrado</p>
         </div>
       </main>
@@ -53,25 +53,25 @@ export function PaginaPublica() {
           {d.detalhe.role ? ` · ${d.detalhe.role.nome}` : ''}
         </span>
         <h1 className="letreiro" style={{ fontSize: '1.6rem' }}>
-          Fala, {primeiroNome(d.nome)}! 🍻
+          Fala, {primeiroNome(d.nome)}!
         </h1>
       </header>
 
       {c?.status === 'paga' ? (
-        <section className="vidro vidro--ambar cartao coluna" style={{ textAlign: 'center' }}>
-          <div className="brinde">🍻</div>
+        <section className="quadro quadro--destaque cartao coluna" style={{ textAlign: 'center' }}>
+          <div className="brinde"><img src="/icone.svg" alt="" width={120} height={120} /></div>
           <strong className="letreiro" style={{ fontSize: '1.6rem' }}>
             Pago! Saúde!
           </strong>
           <span className="discreto">{reais(c.valorCentavos)} acertado com {c.recebedor?.nome}.</span>
         </section>
       ) : c && (c.status === 'cancelada' || c.status === 'expirada') ? (
-        <section className="vidro cartao coluna" style={{ textAlign: 'center' }}>
+        <section className="quadro cartao coluna" style={{ textAlign: 'center' }}>
           <strong>Essa cobrança não vale mais.</strong>
           <span className="discreto">Se ainda tiver algo pra acertar, você vai receber um link novo.</span>
         </section>
       ) : (
-        <section className="vidro cartao coluna" style={{ justifyItems: 'center', textAlign: 'center' }}>
+        <section className="quadro cartao coluna" style={{ justifyItems: 'center', textAlign: 'center' }}>
           <span className="discreto">
             {d.tipo === 'maquininha' ? 'Sua parte (passa na maquininha)' : d.tipo === 'acumulado' ? 'Sua parte (fica anotada pra próxima)' : c ? `Pix pra ${c.recebedor?.nome ?? ''}` : 'Sua parte'}
           </span>
@@ -103,7 +103,7 @@ export function PaginaPublica() {
       )}
 
       {(c?.composicao.length ?? 0) > 1 && (
-        <section className="vidro cartao coluna">
+        <section className="quadro cartao coluna">
           {c!.composicao.map((x, i) => (
             <div key={i} className="linha linha--entre">
               <span className="discreto">{x.rotulo}</span>
@@ -116,7 +116,7 @@ export function PaginaPublica() {
       {parte && parte.linhas.length > 0 && (
         <section className="secao">
           <h2>O que foi seu</h2>
-          <div className="vidro cartao coluna" style={{ gap: 8 }}>
+          <div className="quadro cartao coluna" style={{ gap: 8 }}>
             {parte.linhas.map((l, i) => (
               <div key={i} className="linha linha--entre">
                 <span>
@@ -148,7 +148,7 @@ export function PaginaPublica() {
       )}
 
       <p className="mini" style={{ textAlign: 'center' }}>
-        Conta rachada pela <strong>Saideira</strong> 🍺
+        conta rachada pela <strong>Saideira</strong>
       </p>
     </main>
   );

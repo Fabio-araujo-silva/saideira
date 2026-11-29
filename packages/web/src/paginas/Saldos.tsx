@@ -75,14 +75,14 @@ export function Saldos() {
 
       <section className="secao">
         <h2>Te devem · {reais(s.meu?.totalMeDevem ?? 0)}</h2>
-        {s.meu?.meDevem.length === 0 && <div className="vidro cartao mini">Ninguém te deve nada. 🙌</div>}
+        {s.meu?.meDevem.length === 0 && <div className="quadro cartao mini">Ninguém te deve nada.</div>}
         {s.meu?.meDevem.map((d) => {
           const abertas = cobrancaDe(d.devedorId, eu.id);
           const m = membros.get(d.devedorId);
           const emAberto = abertas.reduce((t, c) => t + c.valorCentavos - c.pagoCentavos, 0);
           const desatualizada = abertas.some((c) => c.desatualizada);
           return (
-            <article key={d.devedorId} className="vidro devedor">
+            <article key={d.devedorId} className="devedor">
               <div className="devedor__topo">
                 {m && <Avatar membro={m} tam={38} />}
                 <div>
@@ -118,12 +118,12 @@ export function Saldos() {
 
       <section className="secao">
         <h2>Você deve · {reais(s.meu?.totalDevo ?? 0)}</h2>
-        {s.meu?.devo.length === 0 && <div className="vidro cartao mini">Tá tudo pago. Saúde! 🍻</div>}
+        {s.meu?.devo.length === 0 && <div className="quadro cartao mini">Tá tudo pago. Saúde!</div>}
         {s.meu?.devo.map((d) => {
           const credor = membros.get(d.credorId);
           const aberta = cobrancaDe(eu.id, d.credorId)[0];
           return (
-            <article key={d.credorId} className="vidro devedor">
+            <article key={d.credorId} className="devedor">
               <div className="devedor__topo">
                 {credor && <Avatar membro={credor} tam={38} />}
                 <div>
@@ -160,7 +160,7 @@ export function Saldos() {
       {s.pares.some((p) => p.devedorId !== eu.id && p.credorId !== eu.id) && (
         <section className="secao">
           <h2>Entre a galera</h2>
-          <div className="vidro cartao coluna">
+          <div className="quadro cartao coluna">
             {s.pares
               .filter((p) => p.devedorId !== eu.id && p.credorId !== eu.id)
               .map((p) => (
