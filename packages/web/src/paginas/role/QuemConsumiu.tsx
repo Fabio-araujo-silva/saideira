@@ -1,8 +1,10 @@
-import { membrosDoAlvo, type Porcao } from '@saideira/nucleo';
+import { definirUnidadesDe, membrosDoAlvo, unidadesDe, unidadesLivres, type Porcao } from '@saideira/nucleo';
+import { useState } from 'react';
 import type { ItemApi, Membro } from '../../api/tipos';
 import { Avatar } from '../../componentes/Avatar';
 import { Icone } from '../../componentes/Icone';
 import { reais, vibrar } from '../../util/formato';
+import { porUnidade } from './ItemCartao';
 
 /** Quem está no item hoje (expande "todo mundo"). */
 export function pessoasDoItem(item: Pick<ItemApi, 'porcoes'>, participantes: string[]): Set<string> {
@@ -37,6 +39,9 @@ export function QuemConsumiu({
 }) {
   const marcados = pessoasDoItem(item, participantes);
   const todos = participantes.length > 0 && participantes.every((p) => marcados.has(p));
+  // "dividir diferente" só faz sentido com mais de uma unidade inteira (2 guaranás, 3 chopes…)
+  const podeDiferente = item.quantidade > 1 && Number.isInteger(item.quantidade);
+  const [diferente, setDiferente] = useState(() => podeDiferente && porUnidade(item));
 
   const alternar = (id: string) => {
     vibrar();
@@ -60,6 +65,9 @@ export function QuemConsumiu({
         </span>
       </div>
 
+      {diferente ? (
+        <PorUnidade item={item} participantes={participantes} membros={membros} aoMudar={aoMudar} />
+      ) : (
       <div className="quem-grade">
         <button
           className="chip chip--grande"
@@ -83,14 +91,89 @@ export function QuemConsumiu({
           );
         })}
       </div>
+      )}
 
-      <p className="mini" style={{ margin: 0, textAlign: 'center', minHeight: '1.3em' }}>
-        {cada != null && marcados.size > 1 ? `${reais(cada)} pra cada um` : marcados.size === 1 ? 'só pra uma pessoa' : 'toca em quem consumiu'}
-      </p>
+      {!diferente && (
+        <p className="mini" style={{ margin: 0, textAlign: 'center', minHeight: '1.3em' }}>
+          {cada != null && marcados.size > 1 ? `${reais(cada)} pra cada um` : marcados.size === 1 ? 'só pra uma pessoa' : 'toca em quem consumiu'}
+        </p>
+      )}
+
+      {podeDiferente && (
+        <button
+          className="botao botao--texto"
+          style={{ justifySelf: 'center' }}
+          onClick={() => {
+            // trocar de jeito começa do zero, pra não misturar as duas contas
+            aoMudar([]);
+            setDiferente((v) => !v);
+          }}
+        >
+          {diferente ? 'dividir igual' : 'dividir diferente'}
+        </button>
+      )}
 
       <button className="botao botao--chope botao--grande" onClick={aoFechar}>
         Pronto
       </button>
+    </div>
+  );
+}
+
+/** Cada um diz quantas unidades foram dele (2 guaranás pro João, 1 pra Maria). */
+function PorUnidade({
+  item,
+  participantes,
+  membros,
+  aoMudar,
+}: {
+  item: ItemApi;
+  participantes: string[];
+  membros: Map<string, Membro>;
+  aoMudar: (porcoes: Porcao[]) => void;
+}) {
+  const base = { ...item, porcoes: item.porcoes };
+  const livres = unidadesLivres(base);
+  const unitario = item.quantidade > 0 ? Math.round(item.totalCentavos / item.quantidade) : 0;
+  return (
+    <div className="coluna" style={{ gap: 6 }}>
+      {participantes.map((id) => {
+        const m = membros.get(id);
+        if (!m) return null;
+        const u = unidadesDe(base, id);
+        return (
+          <div key={id} className="linha" style={{ minHeight: 48 }}>
+            <Avatar membro={m} tam={34} />
+            <span style={{ flex: 1, fontSize: '1.15rem', color: u > 0 ? 'var(--giz)' : 'var(--giz-3)' }}>{m.nome.split(' ')[0]}</span>
+            <span className="stepper">
+              <button
+                aria-label={`Menos pra ${m.nome}`}
+                disabled={u <= 0}
+                onClick={() => {
+                  vibrar();
+                  aoMudar(definirUnidadesDe(base, id, u - 1));
+                }}
+              >
+                −
+              </button>
+              <span>{u}</span>
+              <button
+                aria-label={`Mais pra ${m.nome}`}
+                disabled={livres <= 0}
+                onClick={() => {
+                  vibrar();
+                  aoMudar(definirUnidadesDe(base, id, u + 1));
+                }}
+              >
+                +
+              </button>
+            </span>
+          </div>
+        );
+      })}
+      <p className="mini" style={{ margin: '6px 0 0', textAlign: 'center' }}>
+        {livres > 0 ? `falta dono pra ${livres} · ${reais(unitario)} cada` : `tudo certo · ${reais(unitario)} cada`}
+      </p>
     </div>
   );
 }
