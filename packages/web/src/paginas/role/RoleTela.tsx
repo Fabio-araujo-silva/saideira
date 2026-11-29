@@ -14,6 +14,7 @@ import { reais } from '../../util/formato';
 import { ConviteRole } from './ConviteRole';
 import { ItemCartao } from './ItemCartao';
 import { Microfone } from './Microfone';
+import { Palpite } from './Palpite';
 import { QuemConsumiu } from './QuemConsumiu';
 import { useAtribuicao } from './useAtribuicao';
 
@@ -170,7 +171,11 @@ export function RoleTela() {
             })}
           </div>
           {faltam > 0 ? (
-            <Microfone slug={slug} roleId={roleId} aoAntes={salvarAgora} />
+            <div className="barra-acoes">
+              <span />
+              <Microfone slug={slug} roleId={roleId} aoAntes={salvarAgora} />
+              {grupo.data.recursos.leituraComanda ? <Palpite slug={slug} roleId={roleId} aoAntes={salvarAgora} /> : <span />}
+            </div>
           ) : (
             <div className="linha" style={{ gap: 12 }}>
               <Microfone slug={slug} roleId={roleId} aoAntes={salvarAgora} compacto />
@@ -189,7 +194,11 @@ export function RoleTela() {
             participantes={participantes}
             membros={membros}
             aoMudar={(porcoes: Porcao[]) => aplicar(itemAberto.id, porcoes)}
-            aoFechar={() => setAberto(null)}
+            aoFechar={() => {
+              // "Pronto" num palpite confirma o chute
+              if (itemAberto.sugeridoPorIa) aplicar(itemAberto.id, itemAberto.porcoes);
+              setAberto(null);
+            }}
           />
         )}
       </Folha>

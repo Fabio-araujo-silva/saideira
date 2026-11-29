@@ -504,3 +504,21 @@
     opacity: 1;
   }
 }
+
+/* --- barra de baixo: [ ] [microfone] [palpite] ---------------------------- */
+
+.barra-acoes {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  gap: 12px;
+}
+.barra-acoes > .palpite {
+  justify-self: start;
+  margin-top: 15px;
+  color: var(--giz-2);
+}
+.palpite.pensando {
+  color: var(--amarelo);
+  animation: pulsar 1.2s ease-in-out infinite;
+}
