@@ -9,9 +9,17 @@ criar grupo → PIN → "quem sou eu" → novo rolê com a galera sugerida → i
 "resto é comum" → fechar (alguém pagou, chave Pix, "pagou direto na maquininha") →
 fila de envio no zap → página pública com QR → saldos → "já pagou".
 
-- `packages/nucleo`: 146 testes. `packages/api`: 82 testes de integração (PGlite em memória,
+- `packages/nucleo`: 146 testes. `packages/api`: 91 testes de integração (PGlite em memória,
   IA e Mercado Pago falsos). Typecheck limpo nos 3 pacotes; `vite build` ok.
-- Repo público: https://github.com/Fabio-araujo-silva/saideira (110+ commits, só em nome do Fabio).
+- Repo público: https://github.com/Fabio-araujo-silva/saideira (140+ commits, só em nome do Fabio).
+
+## Link do rolê (29/11/2026)
+
+Pedido do Fabio: abrir o app → **Novo rolê** antes de tudo; link do rolê com **senha por rolê**;
+quem recebe vê **só aquela conta** e, por padrão, **marca o que consumiu** (admin pode trocar para
+"só ver"). Feito e testado no Chrome: `/novo` (rolê rápido, turma criada por trás), folha "Chamar a
+galera pra conta" no rolê (senha, link, zap, só ver), `/c/<codigo>` (senha → quem sou eu → marcar).
+API em `rotas/convite.ts`, sessão de convidado com `sessoes.role_id` bloqueada no resto da API.
 
 ## Visual
 
@@ -60,3 +68,9 @@ Vitest no Windows: `pool: 'threads'` e redirecionar a saída para arquivo (pipe 
   proprietário): aguardando o Fabio dizer se entra.
 - Foto pro topo do README do perfil (senhor de boné com cigarro e copo americano na mesa verde do
   boteco): a imagem só veio colada no chat, não está em disco — pedir o arquivo.
+
+## Cuidado no desenvolvimento
+
+- O PGlite (banco embutido de dev) corrompe se o processo for morto à força (aconteceu em 29/11 ao
+  matar o servidor com taskkill /F). Pastas quebradas ficam em `packages/api/dados/*.corrompido-*`.
+  No Windows o TaskStop não mata o node filho: a porta fica presa. Em produção use Postgres.
