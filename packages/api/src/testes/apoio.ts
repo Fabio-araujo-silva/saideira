@@ -52,12 +52,12 @@ export function mpFalso() {
 }
 
 /** App completo com PGlite em memória e serviços falsos. */
-export async function criarAmbienteTeste(opcoes: { agora?: Date } = {}) {
+export async function criarAmbienteTeste(opcoes: { agora?: Date; env?: Record<string, string> } = {}) {
   const conexao = await abrirBanco({ databaseUrl: null, pastaDados: ':memory:' });
   const ia = iaFalsa();
   const mp = mpFalso();
   let agora = opcoes.agora ?? new Date('2026-11-27T01:30:00Z');
-  const config = lerConfiguracao({ SAIDEIRA_URL: 'https://saideira.teste' });
+  const config = lerConfiguracao({ SAIDEIRA_URL: 'https://saideira.teste', SAIDEIRA_ALLOWLIST: 'desligada', SAIDEIRA_MERCADOPAGO: 'ligado', ...opcoes.env });
   const deps: Dependencias = {
     db: conexao.db,
     config,

@@ -24,6 +24,12 @@ export interface Configuracao {
     /** Segredo da assinatura dos webhooks (painel do MP → Webhooks). */
     segredoWebhook: string | null;
   };
+  /** Beta fechado: só números da allowlist usam a API (SAIDEIRA_ALLOWLIST=desligada desliga). */
+  allowlistLigada: boolean;
+  /** Senha do painel /administracaopatrao; sem ela o painel fica desligado. */
+  adminSenha: string | null;
+  /** Mercado Pago fica escondido até SAIDEIRA_MERCADOPAGO=ligado. */
+  mercadoPagoLigado: boolean;
   /** Cidade padrão no BR Code quando o grupo não informa. */
   cidadePadrao: string;
   producao: boolean;
@@ -50,6 +56,9 @@ export function lerConfiguracao(env: Record<string, string | undefined> = proces
       clientSecret: env.MP_CLIENT_SECRET || null,
       segredoWebhook: env.MP_WEBHOOK_SECRET || null,
     },
+    allowlistLigada: env.SAIDEIRA_ALLOWLIST !== 'desligada',
+    adminSenha: env.SAIDEIRA_ADMIN_SENHA || null,
+    mercadoPagoLigado: env.SAIDEIRA_MERCADOPAGO === 'ligado',
     cidadePadrao: env.SAIDEIRA_CIDADE ?? 'SAO PAULO',
     producao,
   };

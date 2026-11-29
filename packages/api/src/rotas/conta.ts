@@ -1,0 +1,61 @@
+import { formatarTelefone } from '@saideira/nucleo';
+import { and, eq, gte, sql } from 'drizzle-orm';
+import { Hono } from 'hono';
+import { z } from 'zod';
+import { lerCorpo, type Ambiente } from '../ambiente';
+import { allowlist, contas, tentativasConta } from '../db/schema';
+import { numeroDaAllowlist } from '../dominio/allowlist';
+import { ErroApi, invalido } from '../erros';
+import { gerarToken, hashToken } from '../seguranca/tokens';
+
+/** Entrar com o número (beta fechado). Montadas na raiz. */
+export const rotasConta = new Hono<Ambiente>();
+
+const JANELA_MS = 15 * 60_000;
+const MAX_TENTATIVAS = 12;
+
+/**
+ * "Qual é o seu número?" Se está na allowlist, o aparelho ganha um token de
+ * conta. Tentativas erradas por IP são limitadas pra ninguém sair chutando
+ * números até achar um liberado.
+ */
+rotasConta.post('/api/conta/entrar', async (c) => {
+  const { db, agora } = c.get('deps');
+  const { telefone } = await lerCorpo(c, z.object({ telefone: z.string().trim().min(8).max(30) }));
+  const numero = numeroDaAllowlist(telefone);
+  if (!numero) throw invalido('Esse número não parece um celular. Põe com DDD, tipo (16) 99123-4567.');
+
+  const ip = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || c.req.header('x-real-ip') || 'local';
+  const desde = new Date(agora().getTime() - JANELA_MS);
+  const [{ erros } = { erros: 0 }] = await db
+    .select({ erros: sql<number>`count(*)::int` })
+    .from(tentativasConta)
+    .where(and(eq(tentativasConta.ip, ip), eq(tentativasConta.sucesso, false), gte(tentativasConta.criadoEm, desde)));
+  if (erros >= MAX_TENTATIVAS) throw new ErroApi(429, 'muitas_tentativas', 'Muitas tentativas. Espera uns minutos e tenta de novo.');
+
+  const [liberado] = await db.select().from(allowlist).where(eq(allowlist.telefone, numero)).limit(1);
+  await db.insert(tentativasConta).values({ ip, sucesso: Boolean(liberado) });
+  if (!liberado) {
+    throw new ErroApi(403, 'nao_liberado', 'Seu número ainda não está liberado. A Saideira está só pra galera por enquanto: pede pra um amigo que já usa te cadastrar.');
+  }
+
+  const token = gerarToken();
+  await db.insert(contas).values({ telefone: numero, tokenHash: hashToken(token), userAgent: c.req.header('User-Agent')?.slice(0, 200) ?? null });
+  return c.json({ token, telefone: numero, telefoneExibicao: formatarTelefone(numero), nome: liberado.nome }, 201);
+});
+
+/** Quem é este aparelho (o middleware já validou a conta). */
+rotasConta.get('/api/conta', async (c) => {
+  const conta = c.get('conta');
+  if (!conta) return c.json({ conta: null });
+  const { db } = c.get('deps');
+  const [l] = await db.select().from(allowlist).where(eq(allowlist.telefone, conta.telefone)).limit(1);
+  return c.json({ conta: { telefone: conta.telefone, telefoneExibicao: formatarTelefone(conta.telefone), nome: l?.nome ?? null } });
+});
+
+/** Sair: esquece o token deste aparelho. */
+rotasConta.post('/api/conta/sair', async (c) => {
+  const conta = c.get('conta');
+  if (conta) await c.get('deps').db.delete(contas).where(eq(contas.id, conta.id));
+  return c.json({ ok: true });
+});

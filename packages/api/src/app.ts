@@ -3,7 +3,10 @@ import { bodyLimit } from 'hono/body-limit';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Ambiente, Dependencias } from './ambiente';
 import { corpoDoErro } from './erros';
+import { exigirConta } from './middleware/conta';
 import { exigirSessao } from './middleware/sessao';
+import { rotasAdmin } from './rotas/admin';
+import { rotasConta } from './rotas/conta';
 import { rotasAcesso } from './rotas/acesso';
 import { rotasGrupo } from './rotas/grupo';
 import { rotasComanda } from './rotas/comanda';
@@ -37,6 +40,11 @@ export function criarApp(deps: Dependencias) {
     return c.json(corpo, status);
   });
   app.notFound((c) => c.json({ erro: 'nao_encontrado', mensagem: 'Rota não encontrada.' }, 404));
+
+  // beta fechado: toda a API pede um número da allowlist (menos o Pix público e o admin)
+  app.use('/api/*', exigirConta);
+  app.route('/', rotasConta);
+  app.route('/', rotasAdmin);
 
   app.get('/api/saude', (c) => c.json({ ok: true, ia: deps.ia != null, mercadoPagoOauth: deps.mp.oauthDisponivel }));
 

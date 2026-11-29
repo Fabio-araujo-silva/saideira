@@ -15,6 +15,13 @@
       "when": 1795956164874,
       "tag": "0001_convites",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795986402680,
+      "tag": "0002_allowlist",
+      "breakpoints": true
     }
   ]
 }

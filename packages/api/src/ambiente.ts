@@ -33,6 +33,8 @@ export interface Ambiente {
     sessao: Sessao;
     /** Membro vinculado ao aparelho (pode faltar logo depois do PIN). */
     membro: Membro | null;
+    /** Aparelho que entrou com um número da allowlist (beta fechado). */
+    conta: { id: string; telefone: string } | undefined;
   };
 }
 

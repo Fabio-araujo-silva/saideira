@@ -441,3 +441,44 @@ export const atividades = pgTable(
   },
   (t) => [index('atividades_grupo_idx').on(t.grupoId, t.criadoEm)],
 );
+
+// ---------------------------------------------------------------------------
+// Beta fechado: allowlist de números e contas de aparelho
+// ---------------------------------------------------------------------------
+
+/** Números liberados pra usar a Saideira (o admin põe; quem já usa convida). */
+export const allowlist = pgTable('allowlist', {
+  /** Formato do WhatsApp (só dígitos, com 55). */
+  telefone: text('telefone').primaryKey(),
+  nome: text('nome'),
+  /** Telefone de quem cadastrou a pessoa (null = o admin). */
+  convidadoPor: text('convidado_por'),
+  criadoEm: criadoEm(),
+});
+
+/** Um aparelho que entrou com um número da allowlist. */
+export const contas = pgTable(
+  'contas',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    telefone: text('telefone').notNull(),
+    /** sha256 do token; o token em si só existe no aparelho. */
+    tokenHash: text('token_hash').notNull().unique(),
+    userAgent: text('user_agent'),
+    criadoEm: criadoEm(),
+    ultimoUsoEm: timestamp('ultimo_uso_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('contas_telefone_idx').on(t.telefone)],
+);
+
+/** Tentativas de entrar com número, por IP (freia quem sai chutando números). */
+export const tentativasConta = pgTable(
+  'tentativas_conta',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    ip: text('ip').notNull(),
+    sucesso: boolean('sucesso').notNull(),
+    criadoEm: criadoEm(),
+  },
+  (t) => [index('tentativas_conta_ip_idx').on(t.ip, t.criadoEm)],
+);
