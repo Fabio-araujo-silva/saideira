@@ -17,12 +17,26 @@ Toda regra aqui tem teste em `packages/nucleo`.
 
 ## 2. Rolê (a conta da noite)
 
-- Criar rolê é rápido: escolher quem foi (o app já sugere a galera de sempre),
+- Ao abrir o app, a primeira opção é **Novo rolê**. No primeiro uso tudo vai
+  numa tela só (nome do rolê, seu nome, quem foi, senha); a turma (grupo) é
+  criada por trás.
+- Dentro de uma turma: escolher quem foi (o app já sugere a galera de sempre),
   tirar quem não foi, e pronto.
 - Dá para adicionar e **remover** pessoas do rolê a qualquer momento antes de
   fechar. Remover alguém do rolê não remove do grupo.
-- O link do rolê pode ser mandado para a galera conferir, mas é opcional:
-  todo mundo recebe o valor no WhatsApp de qualquer jeito.
+
+### Link do rolê e senha
+
+- Cada rolê tem **link próprio** (`/c/<código>`) e **senha própria de 4
+  dígitos**, escolhida por quem cria (vem uma sugerida). Quem cria nunca digita
+  senha: o aparelho dele já tem acesso.
+- Quem recebe o link digita a senha e vê **só a conta daquele rolê**: itens,
+  quanto deu para cada um e o total. Não vê telefone, chave Pix, saldos nem
+  outros rolês. A senha de um rolê não abre o grupo nem outro rolê.
+- **Por padrão**, quem recebe o link toca no próprio nome e marca o que
+  consumiu (quem criou vê ao vivo). Quem administra pode mudar para **só ver**.
+- Errar a senha 5 vezes trava aquele rolê por alguns minutos (dobra a cada
+  rodada), sem afetar os outros.
 
 ## 3. Comanda e itens
 
