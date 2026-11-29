@@ -1,3 +1,4 @@
+import { conta } from './conta';
 import { sessoes } from './sessoes';
 
 export class ErroApi extends Error {
@@ -24,6 +25,8 @@ export async function api<T>(
   if (opcoes.corpo !== undefined) headers['Content-Type'] = 'application/json';
   const token = opcoes.token ?? (opcoes.slug ? sessoes.de(opcoes.slug)?.token : null);
   if (token) headers.Authorization = `Bearer ${token}`;
+  const minhaConta = conta.ler();
+  if (minhaConta) headers['X-Saideira-Conta'] = minhaConta.token;
 
   let resposta: Response;
   try {
@@ -48,6 +51,10 @@ export async function api<T>(
 
   if (!resposta.ok) {
     const c = (corpo ?? {}) as { erro?: string; mensagem?: string; detalhes?: unknown };
+    // beta fechado: sem conta válida (ou número tirado da lista) volta pra tela do número
+    if (c.erro === 'conta_necessaria' || (c.erro === 'nao_liberado' && minhaConta)) {
+      conta.esquecer(c.erro === 'nao_liberado' ? c.mensagem : undefined);
+    }
     if (resposta.status === 401 && c.erro === 'nao_autenticado' && opcoes.slug) {
       sessoes.remover(opcoes.slug);
       window.dispatchEvent(new CustomEvent('saideira:saiu', { detail: opcoes.slug }));
