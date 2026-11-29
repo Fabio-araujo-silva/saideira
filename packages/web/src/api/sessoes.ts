@@ -49,18 +49,3 @@ export const sessoes = {
     gravar(todas);
   },
 };
-
-/** Preferência visual: modo leve (sem desfoque) para aparelhos mais fracos. */
-export const preferencias = {
-  modoLeve(): boolean {
-    const salvo = localStorage.getItem('saideira:leve');
-    if (salvo != null) return salvo === '1';
-    // Heurística: poucos núcleos ou pouca memória → começa leve.
-    const nav = navigator as Navigator & { deviceMemory?: number };
-    return (navigator.hardwareConcurrency ?? 8) <= 2 || (nav.deviceMemory ?? 8) <= 2;
-  },
-  definirModoLeve(ligado: boolean) {
-    localStorage.setItem('saideira:leve', ligado ? '1' : '0');
-    document.documentElement.classList.toggle('leve', ligado);
-  },
-};
