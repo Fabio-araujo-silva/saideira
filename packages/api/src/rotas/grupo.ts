@@ -8,6 +8,7 @@ import { registrarAtividade } from '../dominio/atividades';
 import { membroDoGrupo, membrosComMercadoPago, membrosDoGrupo } from '../dominio/carregar';
 import { EsquemaDadosMembro, normalizarDadosMembro } from '../dominio/membros';
 import { ErroApi } from '../erros';
+import { liberarTelefone } from '../dominio/allowlist';
 import { conferirPin, hashPin } from '../seguranca/pin';
 
 /** Rotas do grupo em si. Montadas em /api/grupos/:slug com sessão exigida. */
@@ -28,7 +29,12 @@ rotasGrupo.get('/', async (c) => {
     pin: grupo.pinCifrado ? cofre.decifrar(grupo.pinCifrado) : null,
     membros: lista.map((m) => apresentarMembro(m, comMp.has(m.id))),
     eu: eu ? apresentarMembro(eu, comMp.has(eu.id)) : null,
-    recursos: { leituraComanda: ia != null, transcricao: c.get('deps').transcricao != null, mercadoPagoOauth: mp.oauthDisponivel },
+    recursos: {
+      leituraComanda: ia != null,
+      transcricao: c.get('deps').transcricao != null,
+      mercadoPago: c.get('deps').config.mercadoPagoLigado,
+      mercadoPagoOauth: c.get('deps').config.mercadoPagoLigado && mp.oauthDisponivel,
+    },
   });
 });
 
@@ -55,6 +61,7 @@ rotasGrupo.post('/eu', async (c) => {
       .values({ grupoId: grupo.id, nome: corpo.novo.nome, cor: corDoNome(corpo.novo.nome, cores), ...dados })
       .returning();
     await registrarAtividade(db, { grupoId: grupo.id, membroId: membro!.id, tipo: 'membro_criado', dados: { nome: membro!.nome } });
+    await liberarTelefone(db, membro!.telefone, { nome: membro!.nome, convidadoPor: c.get('conta')?.telefone });
   }
   await db.update(sessoes).set({ membroId: membro!.id }).where(eq(sessoes.id, sessao.id));
   await registrarAtividade(db, { grupoId: grupo.id, membroId: membro!.id, tipo: 'entrou_no_grupo' });

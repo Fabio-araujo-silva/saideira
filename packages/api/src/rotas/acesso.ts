@@ -10,6 +10,7 @@ import { grupoPorSlug, membrosDoGrupo } from '../dominio/carregar';
 import { EsquemaDadosMembro, normalizarDadosMembro } from '../dominio/membros';
 import { conferirComTrava, sortearPin } from '../dominio/senhas';
 import { hashPin } from '../seguranca/pin';
+import { liberarTelefone } from '../dominio/allowlist';
 import { gerarSlug, gerarToken, hashToken } from '../seguranca/tokens';
 
 /**
@@ -52,6 +53,7 @@ rotasAcesso.post('/api/grupos', async (c) => {
       userAgent: c.req.header('User-Agent')?.slice(0, 200) ?? null,
     });
     await registrarAtividade(tx, { grupoId: grupo!.id, membroId: eu!.id, tipo: 'grupo_criado', dados: { nome: corpo.nome } });
+    await liberarTelefone(tx, eu!.telefone, { nome: eu!.nome, convidadoPor: c.get('conta')?.telefone });
     return { grupo: grupo!, eu: eu! };
   });
 

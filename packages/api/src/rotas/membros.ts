@@ -6,6 +6,7 @@ import { membros } from '../db/schema';
 import { apresentarMembro, corDoNome } from '../dominio/apresentar';
 import { registrarAtividade } from '../dominio/atividades';
 import { livroDoGrupo, membroDoGrupo, membrosComMercadoPago, membrosDoGrupo } from '../dominio/carregar';
+import { liberarTelefone } from '../dominio/allowlist';
 import { EsquemaDadosMembro, normalizarDadosMembro } from '../dominio/membros';
 import { conflito } from '../erros';
 
@@ -25,6 +26,7 @@ rotasMembros.post('/', async (c) => {
       .values({ grupoId: grupo.id, nome: corpo.nome, cor: corDoNome(corpo.nome, cores), criadoPor: eu.id, ...dados })
       .returning();
     await registrarAtividade(db, { grupoId: grupo.id, membroId: eu.id, tipo: 'membro_criado', dados: { membroId: novo!.id, nome: novo!.nome } });
+    await liberarTelefone(db, novo!.telefone, { nome: novo!.nome, convidadoPor: c.get('conta')?.telefone });
     return c.json({ membro: apresentarMembro(novo!) }, 201);
   } catch (erro) {
     throw telefoneRepetido(erro);
@@ -40,6 +42,7 @@ rotasMembros.patch('/:membroId', async (c) => {
   const dados = normalizarDadosMembro(corpo);
   try {
     const [atualizado] = await db.update(membros).set(dados).where(eq(membros.id, alvo.id)).returning();
+    await liberarTelefone(db, atualizado!.telefone, { nome: atualizado!.nome, convidadoPor: c.get('conta')?.telefone });
     await registrarAtividade(db, {
       grupoId: grupo.id,
       membroId: eu.id,
