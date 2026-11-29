@@ -1,23 +1,22 @@
 /* ==========================================================================
-   Layout: páginas, cabeçalho, abas, folhas (bottom sheets), avisos.
+   Layout: páginas, cabeçalho, abas, folhas, avisos.
    Mobile-first; no desktop vira uma coluna central.
    ========================================================================== */
 
 .pagina {
-  width: min(100%, 560px);
+  width: min(100%, 540px);
   margin: 0 auto;
-  padding: calc(18px + var(--topo-seguro)) 16px calc(120px + var(--base-segura));
+  padding: calc(18px + var(--topo-seguro)) 20px calc(120px + var(--base-segura));
   display: grid;
-  gap: 16px;
-  /* sem fill-mode: transform persistente faria a página virar o
-     "containing block" dos position:fixed lá dentro */
-  animation: entrar 0.45s var(--suave);
+  gap: 20px;
+  /* sem fill-mode: transform persistente prenderia os position:fixed */
+  animation: entrar 0.35s var(--suave);
 }
 
 @keyframes entrar {
   from {
     opacity: 0;
-    transform: translate3d(0, 12px, 0);
+    transform: translate3d(0, 8px, 0);
   }
 }
 
@@ -30,19 +29,17 @@
 
 .cabecalho h1 {
   flex: 1;
-  font-size: 1.45rem;
-  line-height: 1.1;
+  font-size: 2rem;
 }
 
 .cabecalho .sobre {
   display: block;
   font-family: var(--fonte);
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--cerveja);
-  text-shadow: none;
+  font-weight: 400;
+  font-size: 1rem;
+  color: var(--amarelo);
+  -webkit-mask-image: none;
+  mask-image: none;
   margin-bottom: 2px;
 }
 
@@ -51,17 +48,19 @@
   gap: 10px;
 }
 
+/* título de seção: escrito a giz e sublinhado */
 .secao > h2 {
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--texto-3);
-  padding: 0 4px;
+  justify-self: start;
+  font-family: var(--fonte-titulo);
+  font-size: 1.3rem;
+  color: var(--giz-2);
+  padding-bottom: 0.15em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 10' preserveAspectRatio='none'%3E%3Cpath d='M2 6 C 40 2, 80 9, 120 5 S 180 3, 198 6' fill='none' stroke='rgba(243,239,228,.45)' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E")
+    bottom / 100% 0.3em no-repeat;
 }
 
 .cartao {
-  padding: 16px;
+  padding: 16px 18px;
 }
 
 .linha {
@@ -81,18 +80,14 @@
 
 .rolar-x {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   overflow-x: auto;
-  scroll-snap-type: x proximity;
   scrollbar-width: none;
-  padding: 4px 2px 8px;
-  margin: -4px -2px -8px;
+  padding: 6px 4px;
+  margin: -6px -4px;
 }
 .rolar-x::-webkit-scrollbar {
   display: none;
-}
-.rolar-x > * {
-  scroll-snap-align: start;
 }
 
 .vazio {
@@ -104,74 +99,71 @@
 }
 
 /* --------------------------------------------------------------------------
-   Abas de baixo (como a barra de um app nativo, em vidro)
+   Abas de baixo: a régua do quadro
    -------------------------------------------------------------------------- */
 
 .abas {
   position: fixed;
-  left: 50%;
-  bottom: calc(12px + var(--base-segura));
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 20;
-  transform: translateX(-50%);
-  width: min(calc(100% - 24px), 520px);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  padding: 6px;
-  border-radius: 28px;
+  padding: 6px max(8px, calc((100% - 540px) / 2)) calc(6px + var(--base-segura));
+  background: var(--lousa-escura);
+  border-top: 2px solid var(--giz-fraco);
 }
 
 .abas a {
   display: grid;
   justify-items: center;
-  gap: 2px;
-  padding: 8px 0 6px;
-  border-radius: 22px;
-  font-size: 0.72rem;
-  font-weight: 650;
-  color: var(--texto-2);
+  gap: 1px;
+  padding: 6px 0 4px;
+  font-size: 0.9rem;
+  color: var(--giz-3);
   text-decoration: none;
-  transition: background 0.3s var(--suave), color 0.2s;
+  transition: color 0.2s;
 }
 
-.abas a .icone {
-  font-size: 1.3rem;
-  line-height: 1;
-  transition: transform 0.35s var(--mola);
+.abas a svg {
+  width: 26px;
+  height: 26px;
+  transition: transform 0.3s var(--mola);
 }
 
 .abas a[aria-current='page'] {
-  color: var(--espuma);
-  background: rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  color: var(--amarelo);
 }
-.abas a[aria-current='page'] .icone {
-  transform: translateY(-2px) scale(1.12);
+.abas a[aria-current='page'] svg {
+  transform: rotate(-6deg) scale(1.1);
 }
 
-/* barra fixa de ação (totais + botão) logo acima das abas */
+/* barra fixa de ação (totais + botão) */
 .barra-fixa {
   position: fixed;
-  left: 50%;
-  bottom: calc(12px + var(--base-segura));
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 25;
-  transform: translateX(-50%);
-  width: min(calc(100% - 24px), 536px);
-  padding: 10px;
-  border-radius: 26px;
+  padding: 10px max(14px, calc((100% - 540px) / 2 + 14px)) calc(12px + var(--base-segura));
   display: grid;
   gap: 10px;
+  background: var(--lousa-escura);
+  border-top: 2px solid var(--giz-linha);
+  border-radius: 0;
 }
 
 /* --------------------------------------------------------------------------
-   Folha de baixo (bottom sheet)
+   Folha de baixo: um pedaço de lousa que sobe, com moldura de madeira
    -------------------------------------------------------------------------- */
 
 .veu {
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: rgba(8, 5, 2, 0.55);
-  animation: aparecer 0.25s ease both;
+  background: rgba(10, 14, 12, 0.6);
+  animation: aparecer 0.2s ease both;
 }
 
 @keyframes aparecer {
@@ -186,13 +178,26 @@
   bottom: 0;
   z-index: 41;
   width: min(100%, 560px);
-  max-height: 88vh;
+  max-height: 90vh;
   overflow-y: auto;
   transform: translateX(-50%);
-  padding: 10px 18px calc(22px + var(--base-segura));
-  border-radius: 28px 28px 0 0;
-  animation: subir-folha 0.42s var(--suave) both;
+  padding: 12px 20px calc(24px + var(--base-segura));
+  border: 0;
+  border-top: 8px solid var(--moldura);
+  border-radius: 14px 14px 0 0;
+  background: var(--lousa);
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5);
+  animation: subir-folha 0.35s var(--suave) both;
   overscroll-behavior: contain;
+}
+
+.folha::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--poeira);
+  opacity: 0.18;
+  pointer-events: none;
 }
 
 .folha::-webkit-scrollbar {
@@ -200,11 +205,11 @@
 }
 
 .folha .alca {
-  width: 44px;
-  height: 5px;
+  width: 48px;
+  height: 4px;
   border-radius: 3px;
-  margin: 0 auto 12px;
-  background: rgba(255, 255, 255, 0.35);
+  margin: 0 auto 14px;
+  background: var(--giz-3);
 }
 
 @keyframes subir-folha {
@@ -214,7 +219,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   Aviso flutuante (toast)
+   Aviso: um bilhete amarelo preso no quadro
    -------------------------------------------------------------------------- */
 
 .avisos {
@@ -223,7 +228,7 @@
   left: 50%;
   z-index: 60;
   transform: translateX(-50%);
-  width: min(calc(100% - 24px), 480px);
+  width: min(calc(100% - 28px), 460px);
   display: grid;
   gap: 8px;
   pointer-events: none;
@@ -234,110 +239,109 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
-  border-radius: 18px;
-  font-weight: 600;
-  font-size: 0.95rem;
-  animation: aviso-entra 0.45s var(--mola) both;
+  padding: 12px 16px;
+  border-radius: 3px 6px 4px 7px;
+  background: #f7e7a1;
+  color: #2b2a22;
+  font-size: 1.05rem;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  transform: rotate(-1deg);
+  animation: aviso-entra 0.4s var(--mola) both;
 }
 
 .aviso--erro {
-  border-color: rgba(239, 93, 71, 0.6);
-  background: linear-gradient(150deg, rgba(239, 93, 71, 0.35), rgba(120, 30, 20, 0.35));
+  background: #f6c0b5;
 }
 
 .aviso button {
   margin-left: auto;
-  font-weight: 750;
-  color: var(--cerveja);
+  font-weight: 700;
+  text-decoration: underline;
+  color: #2b2a22;
 }
 
 @keyframes aviso-entra {
   from {
     opacity: 0;
-    transform: translate3d(0, -16px, 0) scale(0.96);
+    transform: translate3d(0, -14px, 0) rotate(-3deg);
   }
 }
 
 /* --------------------------------------------------------------------------
-   Copo americano enchendo (carregando a leitura da comanda)
+   Copo americano desenhado a giz (carregando)
    -------------------------------------------------------------------------- */
 
 .copo-americano {
-  width: 108px;
+  width: 110px;
   height: 150px;
   margin: 0 auto;
 }
 
-.copo-americano .liquido {
-  transform-origin: 50% 100%;
-  animation: encher 2.6s var(--suave) infinite;
+.copo-americano .traco {
+  stroke-dasharray: 600;
+  animation: desenhar 2.4s var(--suave) infinite;
 }
 
-.copo-americano .espuma {
-  animation: espumar 2.6s var(--suave) infinite;
+.copo-americano .chope {
+  stroke-dasharray: 600;
+  animation: desenhar 2.4s var(--suave) 0.5s infinite;
 }
 
-@keyframes encher {
+@keyframes desenhar {
   0% {
-    transform: scaleY(0.05);
+    stroke-dashoffset: 600;
   }
-  70%,
+  60%,
   100% {
-    transform: scaleY(1);
+    stroke-dashoffset: 0;
   }
 }
 
-@keyframes espumar {
-  0% {
-    transform: translateY(118px);
-  }
-  70%,
-  100% {
-    transform: translateY(0);
-  }
-}
-
-/* status coloridos */
+/* etiqueta: palavrinha circulada a giz */
 .etiqueta {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 9px;
-  border-radius: var(--raio-pilula);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--texto-2);
+  padding: 0 8px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--mao-3);
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--giz-3);
   white-space: nowrap;
 }
 .etiqueta--ok {
-  background: rgba(79, 191, 127, 0.22);
-  color: #9cf0bf;
+  color: var(--verde);
 }
 .etiqueta--alerta {
-  background: rgba(246, 183, 60, 0.22);
-  color: #ffd98a;
+  color: var(--amarelo);
 }
 .etiqueta--erro {
-  background: rgba(239, 93, 71, 0.22);
-  color: #ffab9d;
+  color: var(--vermelho);
 }
 
+/* recado: texto em giz amarelo com uma setinha, sem caixa */
 .lousa {
-  padding: 14px 16px;
-  border-radius: 18px;
-  background:
-    radial-gradient(120% 120% at 0% 0%, rgba(255, 255, 255, 0.06), transparent 60%),
-    linear-gradient(160deg, #1f2b22, #141d17);
-  border: 6px solid #6b4423;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 10px 24px rgba(0, 0, 0, 0.4);
+  position: relative;
+  padding: 2px 0 2px 34px;
+  color: var(--amarelo);
+  font-size: 1.1rem;
+}
+.lousa::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 26px;
+  height: 22px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 22'%3E%3Cpath d='M2 4 C 8 14, 14 15, 22 12 M17 7 L23 12 L17 17' fill='none' stroke='%23f6d66b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 
 .separador {
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18), transparent);
+  height: 2px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 4' preserveAspectRatio='none'%3E%3Cpath d='M1 2 C 50 1, 100 3, 199 2' fill='none' stroke='rgba(243,239,228,.3)' stroke-width='2' stroke-dasharray='6 5'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
 }
 
 @media (min-width: 760px) {
