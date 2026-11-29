@@ -97,6 +97,8 @@ export function apresentarRole(role: Role) {
     configDivisao: role.configDivisao,
     impresso: role.impresso,
     versao: role.versao,
+    codigo: role.codigo,
+    convidadosMarcam: role.convidadosMarcam,
     criadoPor: role.criadoPor,
     criadoEm: role.criadoEm.toISOString(),
     fechadoEm: role.fechadoEm?.toISOString() ?? null,

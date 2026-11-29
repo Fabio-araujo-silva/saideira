@@ -17,6 +17,9 @@ import {
   tocarRole,
 } from '../dominio/roles';
 import { invalido } from '../erros';
+import { sortearPin } from '../dominio/senhas';
+import { hashPin } from '../seguranca/pin';
+import { gerarSlug } from '../seguranca/tokens';
 
 /** Rolês. Montadas em /api/grupos/:slug/roles. */
 export const rotasRoles = new Hono<Ambiente>();
@@ -89,15 +92,23 @@ rotasRoles.get('/', async (c) => {
 
 const EsquemaNovoRole = z.object({
   nome: z.string().trim().min(1).max(60).optional(),
+  /** Senha do link do rolê; sem ela o servidor sorteia. */
+  pin: z
+    .string()
+    .regex(/^\d{4}$/, 'A senha tem 4 números')
+    .optional(),
+  convidadosMarcam: z.boolean().optional(),
   local: z.string().trim().max(80).nullish(),
   participantes: z.array(z.uuid()).optional(),
 });
 
 rotasRoles.post('/', async (c) => {
-  const { db, agora } = c.get('deps');
+  const { db, agora, cofre } = c.get('deps');
   const grupo = c.get('grupo');
   const eu = membroObrigatorio(c);
   const corpo = await lerCorpo(c, EsquemaNovoRole);
+  const pin = corpo.pin ?? sortearPin();
+  const pinHash = await hashPin(pin);
   const membros = await membrosDoGrupo(db, grupo.id);
   const validos = new Set(membros.map((m) => m.id));
 
@@ -127,6 +138,10 @@ rotasRoles.post('/', async (c) => {
         pagadorId: eu.id,
         metodoCobranca: grupo.config.metodoPadrao,
         configDivisao: configDivisaoInicial(grupo.config),
+        codigo: gerarSlug(),
+        pinHash,
+        pinCifrado: cofre.cifrar(pin),
+        convidadosMarcam: corpo.convidadosMarcam ?? true,
         criadoPor: eu.id,
       })
       .returning();
@@ -286,4 +301,49 @@ rotasRoles.post('/:roleId/cancelar', async (c) => {
   await tocarRole(db, role.id);
   await registrarAtividade(db, { grupoId: grupo.id, membroId: eu.id, tipo: 'role_cancelado', dados: { roleId: role.id, nome: role.nome } });
   return c.json({ ok: true });
+});
+
+/**
+ * Link e senha do rolê, para quem administra repassar. Rolês antigos (de
+ * antes dos convites) ganham código e senha na primeira vez.
+ */
+rotasRoles.get('/:roleId/convite', async (c) => {
+  const { db, cofre } = c.get('deps');
+  const role = await roleDoGrupo(db, c.get('grupo').id, c.req.param('roleId'));
+  let { codigo, pinCifrado } = role;
+  if (!codigo || !pinCifrado) {
+    const pin = sortearPin();
+    codigo = codigo ?? gerarSlug();
+    pinCifrado = cofre.cifrar(pin);
+    await db.update(roles).set({ codigo, pinCifrado, pinHash: await hashPin(pin) }).where(eq(roles.id, role.id));
+  }
+  return c.json({ codigo, pin: cofre.decifrar(pinCifrado), convidadosMarcam: role.convidadosMarcam });
+});
+
+rotasRoles.patch('/:roleId/convite', async (c) => {
+  const { db, cofre } = c.get('deps');
+  const grupo = c.get('grupo');
+  const eu = membroObrigatorio(c);
+  const role = await roleDoGrupo(db, grupo.id, c.req.param('roleId'));
+  const corpo = await lerCorpo(
+    c,
+    z.object({
+      pin: z
+        .string()
+        .regex(/^\d{4}$/, 'A senha tem 4 números')
+        .optional(),
+      convidadosMarcam: z.boolean().optional(),
+    }),
+  );
+  await db
+    .update(roles)
+    .set({
+      ...(corpo.pin ? { pinHash: await hashPin(corpo.pin), pinCifrado: cofre.cifrar(corpo.pin), travadoAte: null } : {}),
+      ...(corpo.convidadosMarcam !== undefined ? { convidadosMarcam: corpo.convidadosMarcam } : {}),
+    })
+    .where(eq(roles.id, role.id));
+  await tocarRole(db, role.id);
+  await registrarAtividade(db, { grupoId: grupo.id, membroId: eu.id, tipo: 'role_editado', dados: { roleId: role.id, campos: Object.keys(corpo).map((k) => (k === 'pin' ? 'senha' : k)) } });
+  const [atual] = await db.select().from(roles).where(eq(roles.id, role.id));
+  return c.json({ codigo: atual!.codigo, pin: cofre.decifrar(atual!.pinCifrado!), convidadosMarcam: atual!.convidadosMarcam });
 });
