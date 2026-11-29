@@ -34,7 +34,8 @@ como linhas de cardápio com pontilhado até o preço. Nada de backdrop-filter.
 npm install
 npm test --workspace @saideira/nucleo
 npm test --workspace @saideira/api
-npm run dev --workspace @saideira/api    # :8790, PGlite em packages/api/dados
+npm run dev --workspace @saideira/api    # :8790, lê o .env da raiz (sem watch: reiniciar à força corrompe o PGlite)
+npm run parar --workspace @saideira/api  # desliga fechando o banco direito
 npm run dev --workspace @saideira/web    # :5190
 npm run demo --workspace @saideira/api   # grupo de exemplo, PIN 1234
 ```
@@ -46,9 +47,9 @@ Vitest no Windows: `pool: 'threads'` e redirecionar a saída para arquivo (pipe 
 
 ## Ainda NÃO testado de verdade
 
-- **Leitura da comanda pelo Claude**: o código segue o SDK oficial (saída estruturada, `claude-opus-5-5`,
-  fallback do servidor) e tem testes com cliente falso, mas nunca rodou com chave real. Falta o Fabio pôr
-  `ANTHROPIC_API_KEY` no `.env` da saideira (não reaproveitar chave de outro projeto sem ele pedir).
+- ✅ **Leitura da comanda pelo Claude** testada com chave real em 29/11/2026 (chave do Fabio no `.env`,
+  fora do git): comanda fictícia lida perfeita em 8 s (itens, abreviações, couvert, serviço sem couvert,
+  totais batendo). Falta testar com fotos reais de comanda (papel amassado, luz ruim).
 - **Mercado Pago real**: Pix, OAuth e webhook só com servidor falso. Precisa de credenciais dele e de URL
   pública HTTPS para o webhook.
 - Ditado por voz (Web Speech API) não testado no celular.
