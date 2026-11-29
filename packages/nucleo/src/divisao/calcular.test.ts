@@ -101,6 +101,46 @@ describe('calcularDivisao — taxa de serviço', () => {
     expect(p.bia!.servicoCentavos).toBe(550);
   });
 
+  it('quem não paga serviço tem a parte tirada da conta; os outros pagam o mesmo', () => {
+    const r = calcularDivisao({
+      participantes: ['ana', 'bia'],
+      itens: [item('Vinho', 1, 10000, [de(1, 'ana')]), item('Água', 1, 1000, [de(1, 'bia')])],
+      config: { ...comServico, servico: { modo: 'proporcional', percentual: 10, semServico: ['bia'] } },
+    });
+    const p = partesPorId(r);
+    expect(p.ana!.servicoCentavos).toBe(1000);
+    expect(p.bia!.servicoCentavos).toBe(0);
+    expect(p.bia!.totalCentavos).toBe(1000);
+    expect(r.servicoDispensadoCentavos).toBe(100);
+    expect(r.servicoTotalCentavos).toBe(1000);
+    expect(r.totalContaCentavos).toBe(12000);
+    expect(r.fechado).toBe(true);
+  });
+
+  it('sem serviço também vale no serviço igual e no valor impresso', () => {
+    const r = calcularDivisao({
+      participantes: ['ana', 'bia', 'caio'],
+      itens: [item('Petisco', 1, 9000, [todos()])],
+      config: { ...comServico, servico: { modo: 'igual', percentual: 10, valorFixoCentavos: 1000, semServico: ['caio'] } },
+    });
+    const p = partesPorId(r);
+    expect(p.caio!.servicoCentavos).toBe(0);
+    expect(p.caio!.totalCentavos).toBe(3000);
+    expect(r.servicoDispensadoCentavos).toBe(333);
+    expect(r.totalContaCentavos).toBe(9000 + 1000 - 333);
+    expect(p.ana!.totalCentavos + p.bia!.totalCentavos + p.caio!.totalCentavos).toBe(r.totalContaCentavos);
+  });
+
+  it('ignora quem está em semServico mas saiu do rolê', () => {
+    const r = calcularDivisao({
+      participantes: ['ana'],
+      itens: [item('Petisco', 1, 1000, [todos()])],
+      config: { ...comServico, servico: { modo: 'proporcional', percentual: 10, semServico: ['zeca'] } },
+    });
+    expect(r.servicoDispensadoCentavos).toBe(0);
+    expect(r.totalContaCentavos).toBe(1100);
+  });
+
   it('valor impresso na comanda tem prioridade sobre o percentual', () => {
     const r = calcularDivisao({
       participantes: ['ana', 'bia'],

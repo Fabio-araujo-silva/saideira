@@ -47,6 +47,11 @@ export interface ConfigServico {
    * percentual exato. Tem prioridade sobre o percentual.
    */
   valorFixoCentavos?: Centavos | null;
+  /**
+   * Quem não quer pagar serviço. A parte dessas pessoas sai da conta (a casa
+   * cobra menos serviço); os outros continuam pagando o mesmo de antes.
+   */
+  semServico?: IdMembro[];
 }
 
 export interface ConfigDivisao {
@@ -128,7 +133,10 @@ export interface ResultadoDivisao {
   totalContaCentavos: Centavos;
   /** Soma do que foi distribuído entre as pessoas. */
   totalDistribuidoCentavos: Centavos;
+  /** Serviço que entra na conta (já sem a parte de quem não paga serviço). */
   servicoTotalCentavos: Centavos;
+  /** Parte do serviço que saiu da conta porque alguém não quis pagar. */
+  servicoDispensadoCentavos: Centavos;
   pendenteCentavos: Centavos;
   pendencias: PendenciaItem[];
   avisos: Aviso[];

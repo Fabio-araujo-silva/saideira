@@ -32,7 +32,8 @@ interface Acumulador {
  * 1. Cada porção de item é dividida igual entre seus membros.
  * 2. Unidades sem dono ficam pendentes (ou viram comuns, conforme config).
  * 3. Serviço incide nos itens marcados; proporcional à base de cada um por
- *    padrão, ou igual entre todos.
+ *    padrão, ou igual entre todos. Quem não paga serviço tem a parte tirada
+ *    da conta.
  * 4. Descontos sem dono vão proporcionais ao consumo (ou iguais).
  * 5. Tudo em frações exatas; arredonda só no fim por maiores restos, então a
  *    soma das partes + pendência = total da conta, centavo por centavo.
@@ -133,21 +134,26 @@ export function calcularDivisao(entrada: EntradaDivisao): ResultadoDivisao {
   }
 
   // --- Taxa de serviço -----------------------------------------------------
-  const servicoTotal = calcularServicoTotal(entrada, baseServicoTotal);
+  // Quem está em `semServico` não paga a sua parte, e ela sai da conta: a casa
+  // recebe menos serviço e a parte dos outros não muda.
+  const servicoCasa = calcularServicoTotal(entrada, baseServicoTotal);
+  const semServico = new Set((config.servico.semServico ?? []).filter((id) => noRole.has(id)));
   let servicoPendente = Fracao.ZERO;
-  if (servicoTotal !== 0 && participantes.length > 0) {
-    const S = Fracao.de(servicoTotal);
+  let servicoDispensado = Fracao.ZERO;
+  if (servicoCasa !== 0 && participantes.length > 0) {
+    const S = Fracao.de(servicoCasa);
     const usarIgual = config.servico.modo === 'igual' || baseServicoTotal.ehZero();
-    if (usarIgual) {
-      const cada = S.divididoPor(participantes.length);
-      for (const a of acc.values()) a.servico = a.servico.mais(cada);
-    } else {
-      for (const a of acc.values()) a.servico = a.servico.mais(S.vezes(a.baseServico).divididoPor(baseServicoTotal));
-      servicoPendente = S.vezes(basePendente).divididoPor(baseServicoTotal);
+    for (const [id, a] of acc) {
+      const parte = usarIgual ? S.divididoPor(participantes.length) : S.vezes(a.baseServico).divididoPor(baseServicoTotal);
+      if (semServico.has(id)) servicoDispensado = servicoDispensado.mais(parte);
+      else a.servico = a.servico.mais(parte);
     }
-  } else if (servicoTotal !== 0) {
-    servicoPendente = Fracao.de(servicoTotal);
+    if (!usarIgual) servicoPendente = S.vezes(basePendente).divididoPor(baseServicoTotal);
+  } else if (servicoCasa !== 0) {
+    servicoPendente = Fracao.de(servicoCasa);
   }
+  const servicoDispensadoCentavos = Number(servicoDispensado.arredondar());
+  const servicoTotal = servicoCasa - servicoDispensadoCentavos;
 
   // --- Descontos sem dono ----------------------------------------------------
   for (const item of descontosSemDono) {
@@ -220,6 +226,7 @@ export function calcularDivisao(entrada: EntradaDivisao): ResultadoDivisao {
     totalContaCentavos: totalConta,
     totalDistribuidoCentavos: participantes.length > 0 ? alvoDistribuido : 0,
     servicoTotalCentavos: servicoTotal,
+    servicoDispensadoCentavos,
     pendenteCentavos: participantes.length > 0 ? pendenteCentavos : totalConta,
     pendencias,
     avisos,

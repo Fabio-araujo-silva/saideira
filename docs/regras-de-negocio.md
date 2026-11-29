@@ -61,6 +61,9 @@ Toda regra aqui tem teste em `packages/nucleo`.
 - Couvert é um item como outro qualquer, sem serviço por cima, e por padrão
   vai dividido igual entre quem estava.
 - Escondido nas configurações avançadas: serviço **dividido igual**.
+- Dá para **tirar o serviço**: da conta inteira ou só de quem não quer
+  pagar. Tirar de uma pessoa tira **só a parte dela** (a conta da casa
+  diminui, vocês avisam o garçom); os outros continuam pagando o mesmo.
 
 ## 5. Modo de pagamento (por rolê)
 
