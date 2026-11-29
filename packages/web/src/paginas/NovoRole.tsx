@@ -8,6 +8,7 @@ import { Avatar } from '../componentes/Avatar';
 import { useAvisos } from '../componentes/Avisos';
 import { Carregando } from '../componentes/Controles';
 import { vibrar } from '../util/formato';
+import { senhaAleatoria } from './NovoRoleRapido';
 import { Icone } from '../componentes/Icone';
 
 /**
@@ -25,6 +26,7 @@ export function NovoRole() {
   const [marcados, setMarcados] = useState<Set<string> | null>(null);
   const [nome, setNome] = useState('');
   const [local, setLocal] = useState('');
+  const [senha, setSenha] = useState(senhaAleatoria);
   const [criando, setCriando] = useState(false);
   const navegar = useNavigate();
   const avisos = useAvisos();
@@ -45,7 +47,7 @@ export function NovoRole() {
   const criar = async () => {
     setCriando(true);
     try {
-      const r = await api<RoleCompleto>('POST', `/api/grupos/${slug}/roles`, { slug, corpo: { nome: nome.trim() || undefined, local: local.trim() || null, participantes: [...marcados] } });
+      const r = await api<RoleCompleto>('POST', `/api/grupos/${slug}/roles`, { slug, corpo: { nome: nome.trim() || undefined, local: local.trim() || null, pin: senha, participantes: [...marcados] } });
       cliente.setQueryData(chaves.role(slug, r.role.id), r);
       void cliente.invalidateQueries({ queryKey: chaves.roles(slug) });
       navegar(`/g/${slug}/r/${r.role.id}`, { replace: true });
@@ -108,9 +110,20 @@ export function NovoRole() {
           <span>Onde (opcional — a comanda costuma dizer)</span>
           <input className="entrada" placeholder="Bar do Zé" value={local} onChange={(e) => setLocal(e.target.value)} />
         </label>
+        <label className="campo">
+          <span>Senha da conta (quem receber o link digita ela)</span>
+          <input
+            className="entrada dinheiro"
+            inputMode="numeric"
+            maxLength={4}
+            value={senha}
+            onChange={(e) => setSenha(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            style={{ letterSpacing: '0.4em', fontSize: '1.6rem', fontFamily: 'var(--fonte-titulo)' }}
+          />
+        </label>
       </section>
 
-      <button className="botao botao--chope botao--grande" onClick={() => void criar()} disabled={criando || marcados.size === 0}>
+      <button className="botao botao--chope botao--grande" onClick={() => void criar()} disabled={criando || marcados.size === 0 || senha.length !== 4}>
         {criando ? 'Puxando as cadeiras…' : 'Bora'}
       </button>
     </main>
