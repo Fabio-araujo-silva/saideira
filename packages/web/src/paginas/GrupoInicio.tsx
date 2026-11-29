@@ -1,9 +1,10 @@
 import { Link, useParams } from 'react-router';
 import { useGrupo, useRoles, useSaldos } from '../api/consultas';
 import { Avatar } from '../componentes/Avatar';
+import { Icone } from '../componentes/Icone';
 import { dataHora, primeiroNome, reais } from '../util/formato';
 
-/** Início do grupo: botão grande de novo rolê, saldos e o que está aberto. */
+/** Início do grupo: novo rolê, o que está rolando e as minhas contas. */
 export function GrupoInicio() {
   const { slug = '' } = useParams();
   const grupo = useGrupo(slug);
@@ -12,6 +13,7 @@ export function GrupoInicio() {
   const eu = grupo.data?.eu;
   const membro = (id: string) => grupo.data?.membros.find((m) => m.id === id);
   const abertos = roles.data?.roles.filter((r) => r.status === 'aberto') ?? [];
+  const fechados = roles.data?.roles.filter((r) => r.status === 'fechado').slice(0, 5) ?? [];
   const meu = saldos.data?.meu;
 
   return (
@@ -22,29 +24,30 @@ export function GrupoInicio() {
           Fala, {primeiroNome(eu?.nome ?? '')}!
         </h1>
         <Link to={`/g/${slug}/eu`} aria-label="Meu perfil">
-          {eu && <Avatar membro={eu} tam={44} />}
+          {eu && <Avatar membro={eu} tam={46} />}
         </Link>
       </header>
 
-      <Link to={`/g/${slug}/novo-role`} className="botao botao--chope botao--grande" style={{ textDecoration: 'none', minHeight: 72, fontSize: '1.2rem' }}>
-        📸 Novo rolê
+      <Link to={`/g/${slug}/novo-role`} className="botao botao--chope botao--grande" style={{ minHeight: 68 }}>
+        <Icone nome="camera" tam={28} /> Novo rolê
       </Link>
 
       {abertos.length > 0 && (
         <section className="secao">
-          <h2>Rolê rolando</h2>
+          <h2>Rolando agora</h2>
           {abertos.map((r) => (
-            <Link key={r.id} to={`/g/${slug}/r/${r.id}`} className="vidro vidro--ambar cartao" style={{ textDecoration: 'none', color: 'inherit', display: 'grid', gap: 6 }}>
-              <div className="linha linha--entre">
-                <strong style={{ fontSize: '1.1rem' }}>{r.nome}</strong>
-                <span className="dinheiro" style={{ fontWeight: 700 }}>{reais(r.totalContaCentavos)}</span>
-              </div>
-              <div className="linha linha--entre mini">
-                <span>
-                  {r.quantidadeItens} itens · {r.participantes.length} pessoas
-                </span>
-                {r.pendenteCentavos > 0 ? <span className="etiqueta etiqueta--alerta">{reais(r.pendenteCentavos)} sem dono</span> : <span className="etiqueta etiqueta--ok">pronto pra fechar</span>}
-              </div>
+            <Link key={r.id} to={`/g/${slug}/r/${r.id}`} className="item" style={{ color: 'inherit', textDecoration: 'none' }}>
+              <span className="item__nome">{r.nome}</span>
+              <span className="item__pontos" />
+              <span className="item__valor dinheiro">{reais(r.totalContaCentavos)}</span>
+              <span className="item__rodape mini">
+                {r.quantidadeItens} itens · {r.participantes.length} pessoas
+                {r.pendenteCentavos > 0 ? (
+                  <span className="etiqueta etiqueta--alerta">{reais(r.pendenteCentavos)} sem dono</span>
+                ) : (
+                  <span className="etiqueta etiqueta--ok">pronto pra fechar</span>
+                )}
+              </span>
             </Link>
           ))}
         </section>
@@ -52,57 +55,51 @@ export function GrupoInicio() {
 
       <section className="secao">
         <h2>Suas contas</h2>
-        <div className="linha" style={{ gap: 10 }}>
-          <Link to={`/g/${slug}/saldos`} className="vidro cartao" style={{ flex: 1, textDecoration: 'none', color: 'inherit' }}>
-            <div className="mini">Te devem</div>
-            <div className="dinheiro letreiro" style={{ fontSize: '1.5rem', color: '#9cf0bf' }}>
+        <Link to={`/g/${slug}/saldos`} className="linha" style={{ color: 'inherit', textDecoration: 'none', alignItems: 'stretch', gap: 0 }}>
+          <div style={{ flex: 1, paddingRight: 12 }}>
+            <div className="discreto">te devem</div>
+            <div className="letreiro dinheiro cor-verde" style={{ fontSize: '2.1rem' }}>
               {reais(meu?.totalMeDevem ?? 0)}
             </div>
-          </Link>
-          <Link to={`/g/${slug}/saldos`} className="vidro cartao" style={{ flex: 1, textDecoration: 'none', color: 'inherit' }}>
-            <div className="mini">Você deve</div>
-            <div className="dinheiro letreiro" style={{ fontSize: '1.5rem', color: (meu?.totalDevo ?? 0) > 0 ? '#ffab9d' : undefined }}>
+          </div>
+          <div style={{ width: 2, background: 'var(--giz-fraco)', borderRadius: 2 }} />
+          <div style={{ flex: 1, paddingLeft: 16 }}>
+            <div className="discreto">você deve</div>
+            <div className={`letreiro dinheiro ${(meu?.totalDevo ?? 0) > 0 ? 'cor-rosa' : ''}`} style={{ fontSize: '2.1rem' }}>
               {reais(meu?.totalDevo ?? 0)}
             </div>
-          </Link>
-        </div>
-        {meu && meu.devo.length > 0 && (
-          <div className="vidro cartao coluna">
-            {meu.devo.map((d) => {
-              const credor = membro(d.credorId);
-              return (
-                <div key={d.credorId} className="linha linha--entre">
-                  <span className="linha" style={{ gap: 8 }}>
-                    {credor && <Avatar membro={credor} tam={28} />} Pra {credor?.nome}
-                  </span>
-                  <strong className="dinheiro">{reais(d.valorCentavos)}</strong>
-                </div>
-              );
-            })}
           </div>
-        )}
+        </Link>
+        {meu?.devo.map((d) => {
+          const credor = membro(d.credorId);
+          return (
+            <div key={d.credorId} className="linha linha--entre discreto">
+              <span className="linha" style={{ gap: 8 }}>
+                {credor && <Avatar membro={credor} tam={26} />} pra {credor?.nome}
+              </span>
+              <span className="dinheiro">{reais(d.valorCentavos)}</span>
+            </div>
+          );
+        })}
       </section>
 
       <section className="secao">
         <h2>Últimos rolês</h2>
-        {roles.data?.roles.filter((r) => r.status === 'fechado').slice(0, 4).map((r) => (
-          <Link key={r.id} to={`/g/${slug}/r/${r.id}`} className="vidro cartao linha linha--entre" style={{ textDecoration: 'none', color: 'inherit' }}>
-            <span>
-              <strong>{r.nome}</strong>
-              <div className="mini">{dataHora(r.data)}</div>
-            </span>
-            <span style={{ textAlign: 'right' }}>
-              <div className="dinheiro" style={{ fontWeight: 700 }}>{reais(r.totalContaCentavos)}</div>
-              {r.minhaParteCentavos != null && <div className="mini">sua parte {reais(r.minhaParteCentavos)}</div>}
+        {fechados.map((r) => (
+          <Link key={r.id} to={`/g/${slug}/r/${r.id}`} className="item" style={{ color: 'inherit', textDecoration: 'none' }}>
+            <span className="item__nome">{r.nome}</span>
+            <span className="item__pontos" />
+            <span className="item__valor dinheiro">{reais(r.totalContaCentavos)}</span>
+            <span className="item__rodape mini">
+              {dataHora(r.data)}
+              {r.minhaParteCentavos != null && <> · sua parte {reais(r.minhaParteCentavos)}</>}
             </span>
           </Link>
         ))}
-        {roles.data && roles.data.roles.length === 0 && (
-          <div className="lousa">
-            <p className="giz" style={{ margin: 0 }}>
-              Primeiro rolê? Toca em "Novo rolê", escolhe quem foi e tira a foto da comanda. O garçom aqui faz as contas. 🍻
-            </p>
-          </div>
+        {roles.data && fechados.length === 0 && abertos.length === 0 && (
+          <p className="lousa" style={{ margin: 0 }}>
+            Primeiro rolê? Toca em "Novo rolê", marca quem foi e fotografa a comanda. As contas ficam com a gente.
+          </p>
         )}
       </section>
     </main>

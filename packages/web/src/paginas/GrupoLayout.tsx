@@ -4,6 +4,7 @@ import { NavLink, Outlet, useLocation, useParams } from 'react-router';
 import { useGrupo } from '../api/consultas';
 import { sessoes } from '../api/sessoes';
 import { Carregando } from '../componentes/Controles';
+import { Icone } from '../componentes/Icone';
 import { EntrarGrupo } from './EntrarGrupo';
 import { QuemSouEu } from './QuemSouEu';
 
@@ -50,18 +51,22 @@ function GrupoComSessao({ slug }: { slug: string }) {
     <>
       <Outlet />
       {!semAbas && (
-        <nav className="abas vidro" aria-label="Seções">
+        <nav className="abas" aria-label="Seções">
           <NavLink to={`/g/${slug}`} end>
-            <span className="icone">🍺</span>Início
+            <Icone nome="caneca" />
+            Início
           </NavLink>
           <NavLink to={`/g/${slug}/roles`}>
-            <span className="icone">🧾</span>Rolês
+            <Icone nome="comanda" />
+            Rolês
           </NavLink>
           <NavLink to={`/g/${slug}/saldos`}>
-            <span className="icone">💸</span>Saldos
+            <Icone nome="moedas" />
+            Saldos
           </NavLink>
           <NavLink to={`/g/${slug}/galera`}>
-            <span className="icone">👥</span>Galera
+            <Icone nome="galera" />
+            Galera
           </NavLink>
         </nav>
       )}
