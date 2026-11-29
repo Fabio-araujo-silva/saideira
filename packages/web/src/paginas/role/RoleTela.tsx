@@ -197,6 +197,17 @@ export function RoleTela() {
         </div>
       )}
 
+      {!semItens && (role.data.comandas[0]?.observacoes.length ?? 0) > 0 && (
+        <div className="lousa">
+          O garçom anotou:
+          {role.data.comandas[0]!.observacoes.map((o, i) => (
+            <div key={i} style={{ fontSize: '1rem' }}>
+              {o}
+            </div>
+          ))}
+        </div>
+      )}
+
       {role.data.conferencia.length > 0 && (
         <div className="lousa">
           Confere com a comanda:
