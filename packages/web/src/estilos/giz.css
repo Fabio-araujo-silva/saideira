@@ -1,0 +1,298 @@
+/* ==========================================================================
+   Desenho a giz
+   Caixas com cantos tortos (como alguém desenhou no quadro), traço de giz
+   com falhas, cores pastel. Nada de desfoque: é tudo traço e cor chapada,
+   leve até em celular fraco.
+   ========================================================================== */
+
+/* caixa desenhada a giz */
+.quadro {
+  position: relative;
+  border: 2px solid var(--giz-linha);
+  border-radius: var(--mao-1);
+  background: rgba(243, 239, 228, 0.035);
+}
+.quadro:nth-of-type(3n + 2) {
+  border-radius: var(--mao-2);
+}
+.quadro:nth-of-type(3n) {
+  border-radius: var(--mao-3);
+}
+
+/* destaque: contorno em giz amarelo, como quem circulou */
+.quadro--destaque {
+  border-color: var(--amarelo);
+  background: rgba(246, 214, 107, 0.07);
+}
+
+/* superfície de folha/barra: lousa mais escura e sólida */
+.quadro--cheio {
+  background: var(--lousa-escura);
+  border-color: var(--giz-linha);
+}
+
+/* sem caixa: só um tracejado embaixo (listas tipo cardápio) */
+.quadro--fino {
+  border: 0;
+  border-bottom: 2px dashed var(--giz-fraco);
+  border-radius: 0;
+  background: none;
+}
+
+/* --------------------------------------------------------------------------
+   Botões
+   -------------------------------------------------------------------------- */
+
+.botao {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  min-height: 48px;
+  padding: 0 1.1em;
+  border: 2px solid var(--giz-linha);
+  border-radius: var(--mao-2);
+  color: var(--giz);
+  font-size: 1.05rem;
+  text-decoration: none;
+  transition:
+    transform 0.2s var(--mola),
+    background 0.2s,
+    border-color 0.2s;
+  user-select: none;
+}
+
+.botao:not(.botao--chope, .botao--zap):hover {
+  background: rgba(243, 239, 228, 0.06);
+}
+
+.botao:active {
+  transform: scale(0.96) rotate(-0.6deg);
+}
+
+.botao:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* principal: pintado com giz amarelo (a lousa aparece por baixo) */
+.botao--chope {
+  color: var(--lousa-escura);
+  border-color: var(--amarelo);
+  background: var(--amarelo);
+  font-size: 1.15rem;
+  -webkit-mask-image: var(--falhas);
+  mask-image: var(--falhas);
+}
+.botao--chope:hover {
+  background: #f9df85;
+}
+
+.botao--zap:hover {
+  background: #bce6b0;
+}
+
+.botao--zap {
+  color: var(--lousa-escura);
+  border-color: var(--verde);
+  background: var(--verde);
+  font-size: 1.15rem;
+  -webkit-mask-image: var(--falhas);
+  mask-image: var(--falhas);
+}
+
+.botao--perigo {
+  color: var(--vermelho);
+  border-color: rgba(240, 138, 122, 0.6);
+}
+
+.botao--grande {
+  min-height: 58px;
+  width: 100%;
+  font-size: 1.25rem;
+}
+
+.botao--pequeno {
+  min-height: 38px;
+  padding: 0 0.85em;
+  font-size: 0.98rem;
+}
+
+.botao--icone {
+  width: 46px;
+  min-height: 46px;
+  padding: 0;
+  border-radius: 50% 46% 52% 48% / 48% 52% 46% 50%;
+}
+
+/* link de texto com cara de anotação */
+.botao--texto {
+  border: 0;
+  min-height: 36px;
+  padding: 0 0.3em;
+  color: var(--amarelo);
+}
+
+/* --------------------------------------------------------------------------
+   Pessoas: chips e avatares
+   -------------------------------------------------------------------------- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 42px;
+  padding: 0 0.85em 0 0.3em;
+  border: 2px solid transparent;
+  border-radius: var(--mao-3);
+  font-size: 1.05rem;
+  white-space: nowrap;
+  color: var(--giz-2);
+  transition:
+    transform 0.2s var(--mola),
+    border-color 0.15s,
+    color 0.15s;
+}
+
+/* selecionado = circulado a giz amarelo */
+.chip[aria-pressed='true'] {
+  color: var(--giz);
+  border-color: var(--amarelo);
+  transform: rotate(-1.2deg);
+}
+
+.chip:active {
+  transform: scale(0.95);
+}
+
+.chip--sem-avatar {
+  padding: 0 0.85em;
+}
+
+.chip:disabled {
+  opacity: 0.85;
+  cursor: default;
+}
+
+/* avatar: iniciais dentro de um círculo de giz colorido */
+.avatar {
+  --h: 30;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tam, 30px);
+  height: var(--tam, 30px);
+  border: 2px solid hsl(var(--h) 70% 76%);
+  border-radius: 50% 46% 52% 48% / 48% 52% 46% 50%;
+  color: hsl(var(--h) 70% 80%);
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: calc(var(--tam, 30px) * 0.42);
+  line-height: 1;
+  background: hsl(var(--h) 40% 50% / 0.12);
+}
+
+.pilha-avatares {
+  display: flex;
+}
+.pilha-avatares .avatar {
+  --tam: 26px;
+  margin-left: -6px;
+  background: var(--lousa);
+}
+.pilha-avatares .avatar:first-child {
+  margin-left: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Campos: escrever na lousa, com a linha de giz embaixo
+   -------------------------------------------------------------------------- */
+
+.campo {
+  display: grid;
+  gap: 4px;
+}
+
+.campo > span {
+  font-size: 0.95rem;
+  color: var(--giz-3);
+}
+
+.entrada {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 6px;
+  border: 0;
+  border-bottom: 2px solid var(--giz-linha);
+  border-radius: 0;
+  background: transparent;
+  outline: none;
+  font-size: 1.2rem;
+  transition: border-color 0.2s;
+}
+
+.entrada:focus {
+  border-bottom-color: var(--amarelo);
+}
+
+.entrada::placeholder {
+  color: var(--giz-3);
+}
+
+textarea.entrada {
+  padding: 10px 6px;
+  min-height: 90px;
+  resize: vertical;
+}
+
+/* interruptor: um quadradinho de marcar a giz */
+.interruptor {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--giz-linha);
+  border-radius: 6px 9px 5px 8px;
+  transition: border-color 0.2s;
+}
+.interruptor::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 13 L10 19 L21 4' fill='none' stroke='%23f6d66b' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  transform: scale(0);
+  transition: transform 0.25s var(--mola);
+}
+.interruptor[aria-checked='true'] {
+  border-color: var(--amarelo);
+}
+.interruptor[aria-checked='true']::after {
+  transform: scale(1.15) rotate(-4deg);
+}
+
+/* segmentado: opções escritas lado a lado, a escolhida fica circulada */
+.segmentado {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+}
+.segmentado button {
+  min-height: 46px;
+  padding: 0 8px;
+  border: 2px dashed var(--giz-fraco);
+  border-radius: var(--mao-1);
+  color: var(--giz-3);
+  font-size: 1.05rem;
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    transform 0.2s var(--mola);
+}
+.segmentado button[aria-pressed='true'] {
+  color: var(--giz);
+  border: 2px solid var(--amarelo);
+  transform: rotate(-0.8deg);
+}
