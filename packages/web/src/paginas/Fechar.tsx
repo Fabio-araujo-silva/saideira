@@ -7,9 +7,11 @@ import { chaves, invalidarDinheiro, useAcaoRole, useGrupo, usePlano, useRole } f
 import type { Envio, Membro, PlanoFechamento } from '../api/tipos';
 import { Avatar } from '../componentes/Avatar';
 import { useAvisos } from '../componentes/Avisos';
-import { BarraFixa, Carregando, Interruptor, Segmentado } from '../componentes/Controles';
+import { BarraFixa, Carregando, Folha, Interruptor, Segmentado } from '../componentes/Controles';
 import { primeiroNome, reais } from '../util/formato';
 import { Icone } from '../componentes/Icone';
+import { ExtratoPessoa, OutrasPessoas } from './role/ExtratoPessoa';
+import { casaCobraServico, explicacaoServico, TaxaServico } from './role/TaxaServico';
 
 type Proposta = PlanoFechamento['propostas'][number];
 
@@ -30,6 +32,7 @@ export function Fechar() {
   const [decisoes, setDecisoes] = useState<Map<string, DecisaoDevedor>>(new Map());
   const [maisOpcoes, setMaisOpcoes] = useState(false);
   const [fechando, setFechando] = useState(false);
+  const [vendo, setVendo] = useState<string | null>(null);
 
   const membros = useMemo(() => new Map<string, Membro>((grupo.data?.membros ?? []).map((m) => [m.id, m])), [grupo.data?.membros]);
 
@@ -78,6 +81,16 @@ export function Fechar() {
     }
   };
 
+  const servico = r.configDivisao.servico;
+  const temServico = casaCobraServico(servico);
+  const servicoLigado = temServico && servico.modo !== 'nenhum';
+  const divisao = role.data.divisao;
+  const idsParticipantes = role.data.participantes.map((x) => x.membroId);
+  const semServico = new Set(servico.semServico ?? []);
+  const nomesSemServico = idsParticipantes.filter((id) => semServico.has(id)).map((id) => primeiroNome(membros.get(id)?.nome ?? '?'));
+  const parteVendo = vendo ? divisao.partes.find((x) => x.membroId === vendo) : undefined;
+  const membroVendo = vendo ? membros.get(vendo) : undefined;
+
   const umPaga = p.modo === 'um_paga';
   const cobrancas = p.propostas.map((pr) => resolverDecisao(pr, decisoes.get(pr.devedorId) ?? pr.sugestao)).filter((x) => x.desfecho === 'cobrar');
   const totalACobrar = cobrancas.reduce((s, x) => s + x.valorCobrancaCentavos, 0);
@@ -101,6 +114,12 @@ export function Fechar() {
             {reais(p.totalContaCentavos)}
           </strong>
         </div>
+        {temServico && (
+          <span className="mini">
+            {servicoLigado ? `com ${reais(divisao.servicoTotalCentavos)} de serviço. ` : ''}
+            {explicacaoServico(servico, nomesSemServico, divisao.servicoDispensadoCentavos)}
+          </span>
+        )}
         <Segmentado
           rotulo="Como vão pagar"
           valor={p.modo}
@@ -143,6 +162,22 @@ export function Fechar() {
             </p>
           </>
         )}
+      </section>
+
+      <section className="secao">
+        <h2>Revisa o que ficou com cada um</h2>
+        <div className="rolar-x">
+          {divisao.partes.map((x) => {
+            const m = membros.get(x.membroId);
+            if (!m) return null;
+            return (
+              <button key={x.membroId} className="chip" onClick={() => setVendo(x.membroId)}>
+                <Avatar membro={m} tam={30} />
+                {primeiroNome(m.nome)} <span className="dinheiro">{reais(x.totalCentavos)}</span>
+              </button>
+            );
+          })}
+        </div>
       </section>
 
       {p.bloqueios.map((b) => (
@@ -232,21 +267,32 @@ export function Fechar() {
       {maisOpcoes && (
         <section className="quadro cartao coluna">
           <strong>Taxa de serviço</strong>
-          <Segmentado
-            rotulo="Taxa de serviço"
-            valor={r.configDivisao.servico.modo}
-            aoMudar={(v) => void editar({ servico: { modo: v } })}
-            opcoes={[
-              { valor: 'proporcional', rotulo: 'Proporcional' },
-              { valor: 'igual', rotulo: 'Igual' },
-              { valor: 'nenhum', rotulo: 'Sem' },
-            ]}
-          />
-          <p className="mini" style={{ margin: 0 }}>
-            Proporcional: quem consumiu mais paga mais serviço (padrão). Igual: divide o serviço igual entre todos.
-          </p>
+          {temServico ? (
+            <TaxaServico
+              servico={servico}
+              modoPadrao={grupo.data.grupo.config.servico.modo === 'igual' ? 'igual' : 'proporcional'}
+              participantes={idsParticipantes}
+              membros={membros}
+              servicoDe={new Map(divisao.partes.map((x) => [x.membroId, x.servicoCentavos]))}
+              dispensadoCentavos={divisao.servicoDispensadoCentavos}
+              aoMudar={(sv) => void editar({ servico: sv })}
+              ocupado={acao.isPending}
+            />
+          ) : (
+            <p className="mini" style={{ margin: 0 }}>
+              A comanda não tem taxa de serviço.
+            </p>
+          )}
         </section>
       )}
+
+      <Folha aberta={parteVendo != null && membroVendo != null} aoFechar={() => setVendo(null)} titulo="O que ficou com cada um">
+        {parteVendo && membroVendo && (
+          <ExtratoPessoa membro={membroVendo} parte={parteVendo} semServico={semServico.has(membroVendo.id)} servicoNaConta={servicoLigado}>
+            <OutrasPessoas atual={membroVendo.id} ids={divisao.partes.map((x) => x.membroId)} membros={membros} aoEscolher={setVendo} />
+          </ExtratoPessoa>
+        )}
+      </Folha>
 
       <BarraFixa>
         <button className="botao botao--zap botao--grande" disabled={p.bloqueios.length > 0 || fechando || acao.isPending} onClick={() => void fechar()}>

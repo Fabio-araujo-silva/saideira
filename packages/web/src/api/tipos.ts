@@ -37,7 +37,7 @@ export interface RespostaGrupo {
   grupo: Grupo;
   membros: Membro[];
   eu: Membro | null;
-  recursos: { leituraComanda: boolean; mercadoPagoOauth: boolean };
+  recursos: { leituraComanda: boolean; transcricao?: boolean; mercadoPagoOauth: boolean };
 }
 
 export interface ItemApi {
@@ -77,6 +77,8 @@ export interface DivisaoApi {
   totalContaCentavos: number;
   totalDistribuidoCentavos: number;
   servicoTotalCentavos: number;
+  /** Serviço que saiu da conta porque alguém não quis pagar. */
+  servicoDispensadoCentavos: number;
   pendenteCentavos: number;
   pendencias: { itemId: string; descricao: string; unidadesLivres: number; valorCentavos: number }[];
   avisos: Aviso[];

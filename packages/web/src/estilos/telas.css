@@ -217,6 +217,8 @@
   max-height: 280px;
   overflow-y: auto;
   word-break: break-word;
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 /* --- página do Pix --------------------------------------------------------- */
@@ -521,4 +523,25 @@
 .palpite.pensando {
   color: var(--amarelo);
   animation: pulsar 1.2s ease-in-out infinite;
+}
+
+/* linha de extrato que abre o que ficou com a pessoa */
+.conta__linha--toque {
+  width: 100%;
+  text-align: left;
+  padding: 4px 0;
+  border-radius: var(--mao-2);
+  cursor: pointer;
+}
+.conta__linha--toque:active {
+  background: rgba(243, 239, 228, 0.06);
+}
+
+button.total-pessoa {
+  cursor: pointer;
+  border-radius: var(--mao-2);
+  padding: 2px 4px;
+}
+button.total-pessoa:active {
+  background: rgba(243, 239, 228, 0.08);
 }

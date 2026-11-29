@@ -12,10 +12,12 @@ import { Icone } from '../../componentes/Icone';
 import { prepararFoto } from '../../util/imagem';
 import { reais } from '../../util/formato';
 import { ConviteRole } from './ConviteRole';
+import { ExtratoPessoa, OutrasPessoas, parteParaApi } from './ExtratoPessoa';
 import { ItemCartao } from './ItemCartao';
 import { Microfone } from './Microfone';
 import { Palpite } from './Palpite';
 import { QuemConsumiu } from './QuemConsumiu';
+import { casaCobraServico, explicacaoServico, TaxaServico } from './TaxaServico';
 import { useAtribuicao } from './useAtribuicao';
 
 const CHAVE_APRENDEU = 'saideira:aprendeu-a-tocar';
@@ -37,6 +39,8 @@ export function RoleTela() {
   const [aberto, setAberto] = useState<string | null>(null);
   const [lendo, setLendo] = useState(false);
   const [quemFoi, setQuemFoi] = useState(false);
+  const [vendoPessoa, setVendoPessoa] = useState<string | null>(null);
+  const [mexendoServico, setMexendoServico] = useState(false);
   const [busca, setBusca] = useSearchParams();
   const [convidando, setConvidando] = useState(busca.get('convidar') === '1');
   const [aprendeu, setAprendeu] = useState(() => localStorage.getItem(CHAVE_APRENDEU) === '1');
@@ -70,6 +74,15 @@ export function RoleTela() {
     }
   };
 
+  const mudarServico = async (servico: Record<string, unknown>) => {
+    try {
+      await salvarAgora();
+      await acao.mutateAsync({ metodo: 'PATCH', caminho: '', corpo: { servico } });
+    } catch (e) {
+      avisos.erro(e);
+    }
+  };
+
   const irFechar = async () => {
     await salvarAgora();
     navegar(`/g/${slug}/r/${roleId}/fechar`);
@@ -86,6 +99,12 @@ export function RoleTela() {
   const itemAberto = aberto ? itens.find((i) => i.id === aberto) : undefined;
   // o dedinho vai no primeiro item sem dono, até a pessoa tocar num item
   const itemDaDica = aprendeu ? null : itens.find((i) => i.porcoes.length === 0)?.id;
+  const servico = r.configDivisao.servico;
+  const temServico = casaCobraServico(servico);
+  const semServico = new Set(servico.semServico ?? []);
+  const nomesSemServico = participantes.filter((id) => semServico.has(id)).map((id) => membros.get(id)?.nome.split(' ')[0] ?? '?');
+  const partePessoa = vendoPessoa ? divisao?.partes.find((p) => p.membroId === vendoPessoa) : undefined;
+  const membroPessoa = vendoPessoa ? membros.get(vendoPessoa) : undefined;
 
   return (
     <main className="pagina" style={{ paddingBottom: 240 }}>
@@ -138,12 +157,22 @@ export function RoleTela() {
           ))}
           {divisao && (
             <div className="conta" style={{ padding: '14px 4px 0' }}>
-              {divisao.servicoTotalCentavos > 0 && (
-                <div className="conta__linha discreto">
-                  <span>serviço</span>
-                  <span className="conta__pontos" />
-                  <span className="dinheiro">{reais(divisao.servicoTotalCentavos)}</span>
-                </div>
+              {temServico && (
+                <>
+                  <div className="conta__linha discreto">
+                    <span>serviço</span>
+                    <span className="conta__pontos" />
+                    <span className="dinheiro">{servico.modo === 'nenhum' ? 'tirado' : reais(divisao.servicoTotalCentavos)}</span>
+                  </div>
+                  <div className="linha" style={{ gap: 8, alignItems: 'flex-start', marginTop: -2 }}>
+                    <span className="mini" style={{ flex: 1 }}>
+                      {explicacaoServico(servico, nomesSemServico, divisao.servicoDispensadoCentavos)}
+                    </span>
+                    <button className="botao botao--pequeno" onClick={() => setMexendoServico(true)}>
+                      {servico.modo === 'nenhum' ? 'pôr de volta' : 'tirar'}
+                    </button>
+                  </div>
+                </>
               )}
               <div className="conta__linha conta__total">
                 <span>total</span>
@@ -162,23 +191,23 @@ export function RoleTela() {
               const m = membros.get(p.membroId);
               if (!m) return null;
               return (
-                <div key={p.membroId} className="total-pessoa">
+                <button key={p.membroId} className="total-pessoa" onClick={() => setVendoPessoa(p.membroId)} aria-label={`Ver o que ficou com ${m.nome}`}>
                   <Avatar membro={m} tam={28} />
                   <span>{m.nome.split(' ')[0]}</span>
                   <strong className="dinheiro">{reais(p.totalCentavos)}</strong>
-                </div>
+                </button>
               );
             })}
           </div>
           {faltam > 0 ? (
             <div className="barra-acoes">
               <span />
-              <Microfone slug={slug} roleId={roleId} aoAntes={salvarAgora} />
+              <Microfone slug={slug} roleId={roleId} aoAntes={salvarAgora} transcricao={grupo.data.recursos.transcricao} />
               {grupo.data.recursos.leituraComanda ? <Palpite slug={slug} roleId={roleId} aoAntes={salvarAgora} /> : <span />}
             </div>
           ) : (
             <div className="linha" style={{ gap: 12 }}>
-              <Microfone slug={slug} roleId={roleId} aoAntes={salvarAgora} compacto />
+              <Microfone slug={slug} roleId={roleId} aoAntes={salvarAgora} transcricao={grupo.data.recursos.transcricao} compacto />
               <button className="botao botao--chope botao--grande" style={{ flex: 1 }} onClick={() => void irFechar()} disabled={salvando}>
                 Fechar a conta <Icone nome="seguir" />
               </button>
@@ -199,6 +228,34 @@ export function RoleTela() {
               if (itemAberto.sugeridoPorIa) aplicar(itemAberto.id, itemAberto.porcoes);
               setAberto(null);
             }}
+          />
+        )}
+      </Folha>
+
+      <Folha aberta={partePessoa != null && membroPessoa != null} aoFechar={() => setVendoPessoa(null)} titulo="O que ficou com cada um">
+        {partePessoa && membroPessoa && (
+          <ExtratoPessoa
+            membro={membroPessoa}
+            parte={parteParaApi(partePessoa)}
+            semServico={semServico.has(membroPessoa.id) && servico.modo !== 'nenhum'}
+            servicoNaConta={temServico && servico.modo !== 'nenhum'}
+          >
+            <OutrasPessoas atual={membroPessoa.id} ids={participantes} membros={membros} aoEscolher={setVendoPessoa} />
+          </ExtratoPessoa>
+        )}
+      </Folha>
+
+      <Folha aberta={mexendoServico} aoFechar={() => setMexendoServico(false)} titulo="Taxa de serviço">
+        {mexendoServico && divisao && (
+          <TaxaServico
+            servico={servico}
+            modoPadrao={grupo.data.grupo.config.servico.modo === 'igual' ? 'igual' : 'proporcional'}
+            participantes={participantes}
+            membros={membros}
+            servicoDe={new Map(divisao.partes.map((p) => [p.membroId, p.servicoCentavos]))}
+            dispensadoCentavos={divisao.servicoDispensadoCentavos}
+            aoMudar={(s) => void mudarServico(s)}
+            ocupado={acao.isPending}
           />
         )}
       </Folha>
@@ -293,6 +350,11 @@ function RoleEncerrado({ slug, dados, membros }: { slug: string; dados: RoleComp
   const r = dados.role;
   const avisos = useAvisos();
   const cliente = useQueryClient();
+  const [vendo, setVendo] = useState<string | null>(null);
+  const servico = r.configDivisao.servico;
+  const servicoNaConta = servico.modo !== 'nenhum' && casaCobraServico(servico);
+  const parteVendo = vendo ? dados.divisao.partes.find((p) => p.membroId === vendo) : undefined;
+  const membroVendo = vendo ? membros.get(vendo) : undefined;
   const reabrir = async () => {
     if (!window.confirm('Reabrir? As cobranças deste rolê serão canceladas e você poderá editar de novo.')) return;
     try {
@@ -318,7 +380,7 @@ function RoleEncerrado({ slug, dados, membros }: { slug: string; dados: RoleComp
         {dados.divisao.partes.map((p) => {
           const m = membros.get(p.membroId);
           return (
-            <div key={p.membroId} className="conta__linha">
+            <button key={p.membroId} className="conta__linha conta__linha--toque" onClick={() => setVendo(p.membroId)}>
               <span className="linha" style={{ gap: 8 }}>
                 {m && <Avatar membro={m} tam={28} />}
                 {m?.nome}
@@ -326,7 +388,7 @@ function RoleEncerrado({ slug, dados, membros }: { slug: string; dados: RoleComp
               </span>
               <span className="conta__pontos" />
               <span className="dinheiro">{reais(p.totalCentavos)}</span>
-            </div>
+            </button>
           );
         })}
         <div className="separador" style={{ margin: '6px 0' }} />
@@ -335,7 +397,20 @@ function RoleEncerrado({ slug, dados, membros }: { slug: string; dados: RoleComp
           <span className="conta__pontos" />
           <span className="dinheiro">{reais(dados.divisao.totalContaCentavos)}</span>
         </div>
+        <span className="mini">Toca num nome pra ver o que ficou com a pessoa.</span>
       </section>
+      <Folha aberta={parteVendo != null && membroVendo != null} aoFechar={() => setVendo(null)} titulo="O que ficou com cada um">
+        {parteVendo && membroVendo && (
+          <ExtratoPessoa
+            membro={membroVendo}
+            parte={parteVendo}
+            semServico={(servico.semServico ?? []).includes(membroVendo.id)}
+            servicoNaConta={servicoNaConta}
+          >
+            <OutrasPessoas atual={membroVendo.id} ids={dados.divisao.partes.map((p) => p.membroId)} membros={membros} aoEscolher={setVendo} />
+          </ExtratoPessoa>
+        )}
+      </Folha>
       {r.status === 'fechado' && (
         <>
           <Link to={`/g/${slug}/r/${r.id}/enviar`} className="botao botao--zap botao--grande">
