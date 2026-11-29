@@ -64,7 +64,7 @@ export function usePlano(slug: string, roleId: string, versao: number | undefine
 export function useEnvios(slug: string, roleId: string) {
   return useQuery({
     queryKey: chaves.envios(slug, roleId),
-    queryFn: () => api<{ envios: Envio[] }>('GET', `/api/grupos/${slug}/roles/${roleId}/envios`, { slug }),
+    queryFn: () => api<{ envios: Envio[]; resumoGrupo?: string | null }>('GET', `/api/grupos/${slug}/roles/${roleId}/envios`, { slug }),
     refetchInterval: 8000,
   });
 }

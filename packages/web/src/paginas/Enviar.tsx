@@ -9,6 +9,7 @@ import { useAvisos } from '../componentes/Avisos';
 import { BarraFixa, Carregando, Folha } from '../componentes/Controles';
 import { reais } from '../util/formato';
 import { Icone } from '../componentes/Icone';
+import { copiarTexto } from '../util/copiar';
 
 const ROTULO: Record<Envio['tipo'], string> = {
   cobranca: 'cobrança',
@@ -31,7 +32,9 @@ export function Enviar() {
   const cliente = useQueryClient();
   const avisos = useAvisos();
   const [vendo, setVendo] = useState<Envio | null>(null);
-  const resumo = sessionStorage.getItem(`saideira:resumo:${roleId}`);
+  const [vendoResumo, setVendoResumo] = useState(false);
+  // vem da API (dá pra copiar de qualquer aparelho); o guardado no fechamento é só reserva
+  const resumo = envios.data?.resumoGrupo ?? sessionStorage.getItem(`saideira:resumo:${roleId}`);
   const membros = useMemo(() => new Map<string, Membro>((grupo.data?.membros ?? []).map((m) => [m.id, m])), [grupo.data?.membros]);
 
   const enviar = async (e: Envio) => {
@@ -43,12 +46,8 @@ export function Enviar() {
   };
 
   const copiar = async (texto: string, msg = 'Copiado!') => {
-    try {
-      await navigator.clipboard.writeText(texto);
-      avisos.mostrar(msg);
-    } catch {
-      avisos.mostrar('Não deu pra copiar.', { tipo: 'erro' });
-    }
+    if (await copiarTexto(texto)) avisos.mostrar(msg);
+    else avisos.mostrar('Não deu pra copiar aqui. Segura o dedo no texto pra copiar na mão.', { tipo: 'erro' });
   };
 
   if (!envios.data || !grupo.data) return <Carregando />;
@@ -101,9 +100,14 @@ export function Enviar() {
       </section>
 
       {resumo && (
-        <button className="botao" onClick={() => void copiar(resumo, 'Resumo copiado. Cola no grupo da galera!')}>
-          Copiar resumo pro grupo da galera
-        </button>
+        <div className="linha" style={{ gap: 8 }}>
+          <button className="botao" style={{ flex: 1 }} onClick={() => void copiar(resumo, 'Resumo copiado. Cola no grupo da galera!')}>
+            Copiar resumo pro grupo da galera
+          </button>
+          <button className="botao" onClick={() => setVendoResumo(true)}>
+            Ver
+          </button>
+        </div>
       )}
 
       {proximo && (
@@ -114,10 +118,25 @@ export function Enviar() {
         </BarraFixa>
       )}
 
+      <Folha aberta={vendoResumo} aoFechar={() => setVendoResumo(false)} titulo="Resumo pro grupo">
+        {vendoResumo && resumo && (
+          <div className="coluna">
+            <div className="balao">
+              {resumo}
+            </div>
+            <button className="botao botao--grande" onClick={() => void copiar(resumo, 'Resumo copiado. Cola no grupo da galera!')}>
+              Copiar
+            </button>
+          </div>
+        )}
+      </Folha>
+
       <Folha aberta={vendo != null} aoFechar={() => setVendo(null)} titulo={vendo ? `Mensagem pro ${vendo.nome.split(' ')[0]}` : undefined}>
         {vendo && (
           <div className="coluna">
-            <div className="balao">{vendo.texto}</div>
+            <div className="balao">
+              {vendo.texto}
+            </div>
             <div className="linha" style={{ gap: 8 }}>
               <button className="botao" style={{ flex: 1 }} onClick={() => void copiar(vendo.texto)}>
                 Copiar
