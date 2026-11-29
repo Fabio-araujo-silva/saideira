@@ -4,8 +4,8 @@
   "description": "Racha a conta do boteco sem esforço.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#1a110a",
-  "theme_color": "#1a110a",
+  "background_color": "#1e2a24",
+  "theme_color": "#1e2a24",
   "lang": "pt-BR",
   "icons": [{ "src": "/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }

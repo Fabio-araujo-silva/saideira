@@ -14,7 +14,7 @@ interface ApiAvisos {
 
 const Contexto = createContext<ApiAvisos | null>(null);
 
-/** Avisos flutuantes no topo ("Feito! Desfazer"), em vidro. */
+/** Avisos no topo ("Feito! Desfazer") como bilhete preso no quadro. */
 export function ProvedorAvisos({ children }: { children: ReactNode }) {
   const [lista, setLista] = useState<Aviso[]>([]);
   const seq = useRef(0);
@@ -43,8 +43,7 @@ export function ProvedorAvisos({ children }: { children: ReactNode }) {
       {children}
       <div className="avisos" role="status" aria-live="polite">
         {lista.map((a) => (
-          <div key={a.id} className={`aviso vidro ${a.tipo === 'erro' ? 'aviso--erro' : ''}`}>
-            <span>{a.tipo === 'erro' ? '⚠️' : '🍺'}</span>
+          <div key={a.id} className={`aviso ${a.tipo === 'erro' ? 'aviso--erro' : ''}`}>
             <span>{a.texto}</span>
             {a.acao && (
               <button

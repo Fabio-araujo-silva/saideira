@@ -10,7 +10,7 @@ export function QrPix({ copiaECola, base64, tamanho = 220 }: { copiaECola: strin
   useEffect(() => {
     if (base64) return;
     let vivo = true;
-    QRCode.toDataURL(copiaECola, { margin: 1, width: tamanho * 2, errorCorrectionLevel: 'M', color: { dark: '#1a110a', light: '#fff8ea' } })
+    QRCode.toDataURL(copiaECola, { margin: 1, width: tamanho * 2, errorCorrectionLevel: 'M', color: { dark: '#17211c', light: '#f3efe4' } })
       .then((url) => vivo && setSrc(url))
       .catch(() => vivo && setSrc(null));
     return () => {
@@ -24,7 +24,7 @@ export function QrPix({ copiaECola, base64, tamanho = 220 }: { copiaECola: strin
       width={tamanho}
       height={tamanho}
       alt="QR Code do Pix"
-      style={{ borderRadius: 18, background: '#fff8ea', padding: 10, boxShadow: '0 10px 30px rgba(0,0,0,.4)', margin: '0 auto' }}
+      style={{ borderRadius: 6, background: '#f3efe4', padding: 8, transform: 'rotate(-1deg)', margin: '0 auto' }}
     />
   );
 }

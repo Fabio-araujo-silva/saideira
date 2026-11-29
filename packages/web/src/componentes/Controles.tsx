@@ -19,10 +19,10 @@ export function Folha({ aberta, aoFechar, titulo, children }: { aberta: boolean;
   return createPortal(
     <>
       <div className="veu" onClick={aoFechar} />
-      <div className="folha vidro vidro--escuro" role="dialog" aria-modal="true" aria-label={titulo}>
+      <div className="folha" role="dialog" aria-modal="true" aria-label={titulo}>
         <div className="alca" />
         {titulo && (
-          <h2 className="letreiro" style={{ fontSize: '1.3rem', marginBottom: 14 }}>
+          <h2 className="letreiro" style={{ fontSize: '1.7rem', marginBottom: 16 }}>
             {titulo}
           </h2>
         )}
@@ -39,7 +39,7 @@ export function Folha({ aberta, aoFechar, titulo, children }: { aberta: boolean;
  * prenderia o position:fixed e a barra sumiria da tela.
  */
 export function BarraFixa({ children }: { children: ReactNode }) {
-  return createPortal(<div className="barra-fixa vidro vidro--escuro">{children}</div>, document.body);
+  return createPortal(<div className="barra-fixa">{children}</div>, document.body);
 }
 
 export function Interruptor({ ligado, aoMudar, rotulo, descricao }: { ligado: boolean; aoMudar: (v: boolean) => void; rotulo: ReactNode; descricao?: ReactNode }) {
@@ -89,40 +89,18 @@ export function CampoDinheiro({ centavos, aoMudar, rotulo, autoFocus }: { centav
   );
 }
 
-/** Copo americano enchendo de chope: o "carregando" da leitura da comanda. */
+/** Copo americano sendo desenhado a giz: o "carregando" da comanda. */
 export function CopoAmericano({ legenda }: { legenda?: string }) {
   return (
     <div className="coluna" style={{ justifyItems: 'center', padding: '18px 0' }}>
-      <svg className="copo-americano" viewBox="0 0 108 150" role="img" aria-label="Carregando">
-        <defs>
-          <clipPath id="copo-recorte">
-            <path d="M8 6 H100 L90 138 Q89 146 81 146 H27 Q19 146 18 138 Z" />
-          </clipPath>
-          <linearGradient id="copo-chope" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#ffd36b" />
-            <stop offset="1" stopColor="#e08a12" />
-          </linearGradient>
-        </defs>
-        <g clipPath="url(#copo-recorte)">
-          <rect className="liquido" x="0" y="20" width="108" height="130" fill="url(#copo-chope)" />
-          <g className="espuma">
-            <rect x="0" y="10" width="108" height="16" fill="#fff4dc" />
-            <circle cx="20" cy="12" r="8" fill="#fff4dc" />
-            <circle cx="44" cy="9" r="9" fill="#fff4dc" />
-            <circle cx="70" cy="11" r="8" fill="#fff4dc" />
-            <circle cx="92" cy="10" r="9" fill="#fff4dc" />
-          </g>
-        </g>
-        <g stroke="#fff" strokeOpacity=".2" strokeWidth="3">
-          <path d="M26 40 L32 140" />
-          <path d="M44 40 L47 142" />
-          <path d="M64 40 L61 142" />
-          <path d="M82 40 L76 140" />
-        </g>
-        <path d="M8 6 H100 L90 138 Q89 146 81 146 H27 Q19 146 18 138 Z" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="3" strokeLinejoin="round" />
-        <path d="M6 32 H102" stroke="#fff" strokeOpacity=".35" strokeWidth="2" />
+      <svg className="copo-americano" viewBox="0 0 110 150" role="img" aria-label="Carregando" fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path className="traco" d="M10 8 C40 9 70 7 100 8 C97 50 94 95 91 138 C90 145 85 146 80 146 L30 146 C25 146 20 145 19 138 C16 95 13 50 10 8 Z" stroke="#f3efe4" strokeWidth="3" />
+        <path className="traco" d="M12 34 C40 35 70 33 98 34" stroke="#f3efe4" strokeWidth="2.5" />
+        <path className="traco" d="M30 40 L35 140 M50 40 L52 142 M66 40 L64 142 M82 40 L77 140" stroke="#f3efe4" strokeOpacity=".45" strokeWidth="2" />
+        <path className="chope" d="M15 60 C30 66 45 52 58 60 C70 67 85 54 96 60" stroke="#f6d66b" strokeWidth="3" />
+        <path className="chope" d="M14 22 C20 14 28 18 33 15 C38 11 46 14 50 17 C56 12 64 14 68 17 C74 13 82 15 86 18 C92 15 97 18 97 22" stroke="#f3efe4" strokeWidth="2.5" />
       </svg>
-      {legenda && <p className="giz" style={{ margin: 0, textAlign: 'center' }}>{legenda}</p>}
+      {legenda && <p className="giz" style={{ margin: 0, textAlign: 'center', fontSize: '1.2rem' }}>{legenda}</p>}
     </div>
   );
 }

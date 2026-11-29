@@ -1,30 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2a1a0e"/>
-      <stop offset="1" stop-color="#140c06"/>
-    </linearGradient>
-    <linearGradient id="cerveja" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffd36b"/>
-      <stop offset="1" stop-color="#e08a12"/>
-    </linearGradient>
-    <clipPath id="copo">
-      <path d="M156 140 L356 140 L334 420 Q332 440 312 440 L200 440 Q180 440 178 420 Z"/>
-    </clipPath>
+    <filter id="giz" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="1" result="r"/>
+      <feColorMatrix in="r" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2 2.1" result="falhas"/>
+      <feComposite in="SourceGraphic" in2="falhas" operator="in"/>
+    </filter>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#fundo)"/>
-  <g clip-path="url(#copo)">
-    <rect x="140" y="200" width="232" height="260" fill="url(#cerveja)"/>
-    <rect x="140" y="168" width="232" height="44" fill="#fff4dc"/>
-    <circle cx="210" cy="320" r="7" fill="#fff4dc" opacity=".55"/>
-    <circle cx="300" cy="360" r="5" fill="#fff4dc" opacity=".5"/>
-    <circle cx="260" cy="280" r="4" fill="#fff4dc" opacity=".5"/>
+  <rect width="512" height="512" rx="96" fill="#1e2a24"/>
+  <rect x="14" y="14" width="484" height="484" rx="84" fill="none" stroke="#6b4a2b" stroke-width="20"/>
+  <g filter="url(#giz)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- copo americano a giz -->
+    <path d="M150 150 C220 153 290 148 362 151 C354 250 346 340 338 418 C336 432 326 436 314 436 L198 436 C186 436 176 432 174 418 C166 340 158 250 150 150 Z" stroke="#f3efe4" stroke-width="14"/>
+    <path d="M156 206 C222 209 290 204 356 207" stroke="#f3efe4" stroke-width="10"/>
+    <path d="M200 222 L210 420 M240 222 L244 424 M276 222 L272 424 M312 222 L304 420" stroke="#f3efe4" stroke-opacity=".5" stroke-width="8"/>
+    <!-- chope -->
+    <path d="M166 262 C200 276 230 246 258 262 C286 278 316 250 348 262" stroke="#f6d66b" stroke-width="12"/>
+    <!-- espuma -->
+    <path d="M150 150 C150 120 176 116 192 124 C200 100 236 100 246 118 C258 98 300 100 306 124 C324 114 356 120 362 150" stroke="#f3efe4" stroke-width="12"/>
   </g>
-  <!-- facetas do copo americano -->
-  <g stroke="#ffffff" stroke-opacity=".22" stroke-width="6" fill="none">
-    <path d="M184 222 L196 432"/><path d="M220 222 L226 436"/><path d="M256 222 L256 438"/>
-    <path d="M292 222 L286 436"/><path d="M328 222 L316 432"/>
-  </g>
-  <path d="M156 140 L356 140 L334 420 Q332 440 312 440 L200 440 Q180 440 178 420 Z" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="10" stroke-linejoin="round"/>
-  <path d="M150 196 L362 196" stroke="#fff" stroke-opacity=".5" stroke-width="6"/>
 </svg>
