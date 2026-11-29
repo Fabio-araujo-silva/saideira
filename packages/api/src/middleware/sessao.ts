@@ -2,7 +2,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { createMiddleware } from 'hono/factory';
 import type { Ambiente } from '../ambiente';
 import { grupos, membros, sessoes } from '../db/schema';
-import { naoAutenticado } from '../erros';
+import { naoAutenticado, proibido } from '../erros';
 import { hashToken } from '../seguranca/tokens';
 
 /** Só atualiza o "último uso" se passou disso (evita escrita a cada requisição). */
@@ -26,6 +26,8 @@ export const exigirSessao = createMiddleware<Ambiente>(async (c, next) => {
     .where(and(eq(sessoes.tokenHash, hashToken(token)), isNull(sessoes.revogadaEm), eq(grupos.slug, slug)))
     .limit(1);
   if (!linha) throw naoAutenticado();
+  // Convidado de um rolê (entrou pelo link do rolê) não usa a API do grupo.
+  if (linha.sessao.roleId) throw proibido('Esse acesso vale só para a conta do rolê.');
 
   let membro = null;
   if (linha.sessao.membroId) {
