@@ -5,10 +5,10 @@ import { z } from 'zod';
 import { lerCorpo, membroObrigatorio, type Ambiente } from '../ambiente';
 import { cobrancas, envios, lancamentos, roles } from '../db/schema';
 import { registrarAtividade } from '../dominio/atividades';
-import { membrosDoGrupo, roleDoGrupo } from '../dominio/carregar';
+import { itensDoRole, membrosDoGrupo, participantesDoRole, roleDoGrupo } from '../dominio/carregar';
 import { cancelarPixNoMercadoPago } from '../dominio/cobrancas';
-import { fecharRole, montarPlano } from '../dominio/fechamento';
-import { exigirAberto, tocarRole } from '../dominio/roles';
+import { fecharRole, montarPlano, montarResumoGrupo } from '../dominio/fechamento';
+import { divisaoDoRole, exigirAberto, tocarRole } from '../dominio/roles';
 import { conflito } from '../erros';
 
 /** Fechar a conta e mandar no zap. Montadas em /api/grupos/:slug/roles/:roleId. */
@@ -43,15 +43,20 @@ rotasFechamento.get('/envios', async (c) => {
   const { db, config } = c.get('deps');
   const grupo = c.get('grupo');
   const role = await roleDoGrupo(db, grupo.id, c.req.param('roleId')!);
-  const [lista, membros] = await Promise.all([
+  const [lista, membros, participantes, itens] = await Promise.all([
     db.select().from(envios).where(eq(envios.roleId, role.id)).orderBy(asc(envios.criadoEm)),
     membrosDoGrupo(db, grupo.id, true),
+    participantesDoRole(db, role.id),
+    itensDoRole(db, role.id),
   ]);
   const porId = new Map(membros.map((m) => [m.id, m]));
   const ids = lista.map((e) => e.cobrancaId).filter((x): x is string => Boolean(x));
   const cobs = ids.length ? await db.select().from(cobrancas).where(inArray(cobrancas.id, ids)) : [];
   const cobPorId = new Map(cobs.map((x) => [x.id, x]));
+  // o resumo sai de novo a cada abertura: dá pra copiar de qualquer aparelho, a qualquer hora
+  const resumoGrupo = role.status === 'fechado' ? montarResumoGrupo(role, divisaoDoRole(role, participantes, itens), porId) : null;
   return c.json({
+    resumoGrupo,
     envios: lista.map((e) => {
       const m = porId.get(e.membroId)!;
       const cob = e.cobrancaId ? cobPorId.get(e.cobrancaId) : undefined;

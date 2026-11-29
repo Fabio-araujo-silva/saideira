@@ -15,6 +15,7 @@ import {
   type ParteParaMensagem,
   type PropostaDevedor,
   type ResultadoDecisao,
+  type ResultadoDivisao,
 } from '@saideira/nucleo';
 import { randomUUID } from 'node:crypto';
 import { eq, inArray } from 'drizzle-orm';
@@ -340,19 +341,27 @@ export async function fecharRole(
     });
   }
 
-  const pagadorNome = feito.role.modoPagamento === 'um_paga' && feito.role.pagadorId ? (porId.get(feito.role.pagadorId)?.nome ?? null) : null;
-  const resumoGrupo = resumoParaGrupo({
-    role: contexto,
-    totalContaCentavos: feito.divisao.totalContaCentavos,
-    nomePagador: pagadorNome,
-    partes: feito.divisao.partes.map((x) => ({
-      nome: porId.get(x.membroId)?.nome ?? '?',
-      totalCentavos: x.totalCentavos,
-      situacao: x.membroId === feito.role.pagadorId && feito.role.modoPagamento === 'um_paga' ? 'pagou a conta' : undefined,
-    })),
-  });
+  const resumoGrupo = montarResumoGrupo(feito.role, feito.divisao, porId);
 
   return { envios: prontos, resumoGrupo, avisos };
+}
+
+/** O texto pro grupo da galera: total, quem pagou e quanto deu pra cada um. */
+export function montarResumoGrupo(role: Role, divisao: ResultadoDivisao, porId: Map<string, Membro>): string {
+  const umPaga = role.modoPagamento === 'um_paga';
+  const semServico = new Set(divisao.servicoTotalCentavos + divisao.servicoDispensadoCentavos > 0 ? (role.configDivisao.servico.semServico ?? []) : []);
+  return resumoParaGrupo({
+    role: { nome: role.nome, data: role.data.toISOString(), local: role.local },
+    totalContaCentavos: divisao.totalContaCentavos,
+    nomePagador: umPaga && role.pagadorId ? (porId.get(role.pagadorId)?.nome ?? null) : null,
+    partes: divisao.partes.map((x) => {
+      const situacoes = [
+        ...(umPaga && x.membroId === role.pagadorId ? ['pagou a conta'] : []),
+        ...(semServico.has(x.membroId) ? ['sem serviço'] : []),
+      ];
+      return { nome: porId.get(x.membroId)?.nome ?? '?', totalCentavos: x.totalCentavos, situacao: situacoes.join(', ') || undefined };
+    }),
+  });
 }
 
 function rascunho(membroId: string, tipo: TipoEnvio, parte: ParteMembro | null): EnvioRascunho {
