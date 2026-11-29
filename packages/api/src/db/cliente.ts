@@ -17,7 +17,8 @@ export interface ConexaoBanco {
   tipo: 'postgres' | 'pglite';
 }
 
-const pastaMigracoes = resolve(dirname(fileURLToPath(import.meta.url)), '../../migracoes');
+/** Na função da Vercel o código vem empacotado: lá a pasta é informada por SAIDEIRA_MIGRACOES. */
+const pastaMigracoesPadrao = () => process.env.SAIDEIRA_MIGRACOES ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../migracoes');
 
 /**
  * Abre o banco e aplica as migrações pendentes.
@@ -32,7 +33,7 @@ export async function abrirBanco(opcoes: { databaseUrl: string | null; pastaDado
     const { migrate } = await import('drizzle-orm/node-postgres/migrator');
     const pool = new Pool({ connectionString: opcoes.databaseUrl, max: 5 });
     const db = drizzle(pool, { schema }) as unknown as Banco;
-    await migrate(db as never, { migrationsFolder: pastaMigracoes });
+    await migrate(db as never, { migrationsFolder: pastaMigracoesPadrao() });
     return { db, fechar: () => pool.end(), tipo: 'postgres' };
   }
 
@@ -43,6 +44,6 @@ export async function abrirBanco(opcoes: { databaseUrl: string | null; pastaDado
   if (!emMemoria) mkdirSync(opcoes.pastaDados, { recursive: true });
   const cliente = emMemoria ? new PGlite() : new PGlite(opcoes.pastaDados);
   const db = drizzle(cliente, { schema }) as unknown as Banco;
-  await migrate(db as never, { migrationsFolder: pastaMigracoes });
+  await migrate(db as never, { migrationsFolder: pastaMigracoesPadrao() });
   return { db, fechar: () => cliente.close(), tipo: 'pglite' };
 }
