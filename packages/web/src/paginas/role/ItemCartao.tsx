@@ -17,12 +17,15 @@ export const ItemCartao = memo(function ItemCartao({
   membros,
   aoTocar,
   tocado,
+  dica = false,
 }: {
   item: ItemApi;
   participantes: string[];
   membros: Map<string, Membro>;
   aoTocar: (item: ItemApi) => void;
   tocado: boolean;
+  /** Mostra o dedinho ensinando a tocar (só no primeiro item, até aprender). */
+  dica?: boolean;
 }) {
   const modo = modoItem(item);
   const descontoAuto = item.tipo === 'desconto' && item.porcoes.length === 0;
@@ -58,6 +61,15 @@ export const ItemCartao = memo(function ItemCartao({
         {rotulo}
         {item.sugeridoPorIa && <span className="etiqueta">palpite</span>}
       </span>
+      {dica && (
+        <span className="dica-toque" aria-hidden="true">
+          <span className="dica-toque__onda" />
+          <svg className="dica-toque__dedo" viewBox="0 0 40 48" width="40" height="48" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14 26 L14 8 C14 5 18 5 18 8 L18 22 M18 20 C18 17 22 17 22 20 L22 23 M22 21 C22 18 26 18 26 21 L26 24 M26 22.5 C26 20 30 20 30 22.5 L30 32 C30 40 25 45 19 45 C13 45 10 41 8 36 L5 29 C4 26 7.5 24.5 9.5 27 L14 32" />
+          </svg>
+          <span className="dica-toque__texto">toca pra dizer de quem é</span>
+        </span>
+      )}
     </button>
   );
 });
