@@ -63,6 +63,7 @@ export async function criarAmbienteTeste(opcoes: { agora?: Date } = {}) {
     config,
     cofre: criarCofre(config.segredoCripto),
     ia,
+    transcricao: { transcrever: vi.fn(async () => 'a pizza foi minha e da Ana') },
     mp: mp.servico,
     agora: () => agora,
   };

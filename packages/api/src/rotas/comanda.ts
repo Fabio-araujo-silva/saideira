@@ -151,6 +151,24 @@ async function aplicarAtribuicoes(db: Executor, atribuicoes: AtribuicaoIa[], lis
   }
 }
 
+const TIPOS_AUDIO = /^audio\/(webm|ogg|mp4|mpeg|mp3|wav|x-m4a|aac)(;.*)?$/;
+
+/** Áudio do microfone → texto (ElevenLabs). Quem entende a frase é o /ia/atribuir. */
+rotasComanda.post('/ia/transcrever', async (c) => {
+  const { db, transcricao } = c.get('deps');
+  if (!transcricao) throw new ErroApi(503, 'transcricao_desligada', 'A transcrição está desligada neste servidor.');
+  const grupo = c.get('grupo');
+  membroObrigatorio(c);
+  const role = await roleDoGrupo(db, grupo.id, c.req.param('roleId')!);
+  exigirAberto(role);
+  const { base64, tipoMidia } = await lerCorpo(
+    c,
+    z.object({ base64: z.string().min(100).max(8_000_000), tipoMidia: z.string().regex(TIPOS_AUDIO, 'Formato de áudio não suportado.') }),
+  );
+  const texto = await transcricao.transcrever(Buffer.from(base64, 'base64'), tipoMidia);
+  return c.json({ texto });
+});
+
 /** "A pizza foi minha e da Ana, as cervejas todo mundo menos a Bia." */
 rotasComanda.post('/ia/atribuir', async (c) => {
   const { db, agora } = c.get('deps');

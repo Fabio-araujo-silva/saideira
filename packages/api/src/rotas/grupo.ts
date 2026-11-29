@@ -28,7 +28,7 @@ rotasGrupo.get('/', async (c) => {
     pin: grupo.pinCifrado ? cofre.decifrar(grupo.pinCifrado) : null,
     membros: lista.map((m) => apresentarMembro(m, comMp.has(m.id))),
     eu: eu ? apresentarMembro(eu, comMp.has(eu.id)) : null,
-    recursos: { leituraComanda: ia != null, mercadoPagoOauth: mp.oauthDisponivel },
+    recursos: { leituraComanda: ia != null, transcricao: c.get('deps').transcricao != null, mercadoPagoOauth: mp.oauthDisponivel },
   });
 });
 

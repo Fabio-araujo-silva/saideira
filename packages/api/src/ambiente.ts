@@ -7,6 +7,7 @@ import { invalido } from './erros';
 import type { Cofre } from './seguranca/cripto';
 import type { ServicoIA } from './servicos/ia';
 import type { ServicoMercadoPago } from './servicos/mercadopago';
+import type { ServicoTranscricao } from './servicos/transcricao';
 
 /** Tudo que a API usa de fora — injetado para os testes trocarem por falsos. */
 export interface Dependencias {
@@ -15,6 +16,8 @@ export interface Dependencias {
   cofre: Cofre;
   /** null quando não há chave da Anthropic: leitura da comanda desligada. */
   ia: ServicoIA | null;
+  /** null sem chave da ElevenLabs: o app usa o ditado do navegador. */
+  transcricao: ServicoTranscricao | null;
   mp: ServicoMercadoPago;
   agora: () => Date;
 }

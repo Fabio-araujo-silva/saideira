@@ -119,3 +119,36 @@ describe('sugestão do garçom', () => {
     expect(t.ia.sugerirAtribuicao).not.toHaveBeenCalled();
   });
 });
+
+describe('microfone (ElevenLabs)', () => {
+  it('transcreve o áudio e devolve o texto', async () => {
+    const { rb, token } = await roleComComanda();
+    const audio = { base64: Buffer.alloc(400, 7).toString('base64'), tipoMidia: 'audio/webm' };
+    const r = await t.chamar('POST', `${rb}/ia/transcrever`, audio, token);
+    expect(r.status).toBe(200);
+    expect(r.json.texto).toBe('a pizza foi minha e da Ana');
+  });
+
+  it('recusa o que não é áudio', async () => {
+    const { rb, token } = await roleComComanda();
+    const r = await t.chamar('POST', `${rb}/ia/transcrever`, { base64: Buffer.alloc(400).toString('base64'), tipoMidia: 'image/png' }, token);
+    expect(r.status).toBe(400);
+  });
+});
+
+describe('taxa de serviço', () => {
+  it('quem não paga serviço tem só a parte dele tirada da conta', async () => {
+    const { rb, token, r } = await roleComComanda();
+    const todos = await t.chamar('POST', `${rb}/atribuir`, { operacoes: r.json.itens.map((i: { id: string; quantidade: number }) => ({ itemId: i.id, porcoes: [{ quantidade: i.quantidade, alvo: { tipo: 'todos' } }] })) }, token);
+    const [a, b] = todos.json.participantes.map((p: { membroId: string }) => p.membroId);
+    const antes = todos.json.divisao;
+    const servicoB = antes.partes.find((p: { membroId: string }) => p.membroId === b).servicoCentavos;
+    const depois = (await t.chamar('PATCH', rb, { servico: { semServico: [b] } }, token)).json;
+    expect(depois.role.configDivisao.servico.semServico).toEqual([b]);
+    expect(depois.divisao.servicoDispensadoCentavos).toBe(servicoB);
+    expect(depois.divisao.totalContaCentavos).toBe(antes.totalContaCentavos - servicoB);
+    expect(depois.divisao.partes.find((p: { membroId: string }) => p.membroId === b).servicoCentavos).toBe(0);
+    const parteA = (d: typeof antes) => d.partes.find((p: { membroId: string }) => p.membroId === a).totalCentavos;
+    expect(parteA(depois.divisao)).toBe(parteA(antes));
+  });
+});

@@ -15,6 +15,9 @@ export interface Configuracao {
   segredoCripto: string;
   anthropicApiKey: string | null;
   modeloIa: string;
+  /** Transcrição do microfone (ElevenLabs Scribe); sem chave usa o ditado do navegador. */
+  elevenLabsApiKey: string | null;
+  modeloTranscricao: string;
   mercadoPago: {
     clientId: string | null;
     clientSecret: string | null;
@@ -40,6 +43,8 @@ export function lerConfiguracao(env: Record<string, string | undefined> = proces
     segredoCripto: segredo || 'dev-inseguro-troque-em-producao-0000000000',
     anthropicApiKey: env.ANTHROPIC_API_KEY || null,
     modeloIa: env.SAIDEIRA_MODELO_IA || 'claude-opus-5-5',
+    elevenLabsApiKey: env.ELEVENLABS_API_KEY || null,
+    modeloTranscricao: env.SAIDEIRA_MODELO_TRANSCRICAO || 'scribe_v1',
     mercadoPago: {
       clientId: env.MP_CLIENT_ID || null,
       clientSecret: env.MP_CLIENT_SECRET || null,

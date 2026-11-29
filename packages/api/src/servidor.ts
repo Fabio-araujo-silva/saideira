@@ -10,6 +10,7 @@ import { abrirBanco } from './db/cliente';
 import { criarCofre } from './seguranca/cripto';
 import { criarServicoIA } from './servicos/ia';
 import { criarServicoMercadoPago } from './servicos/mercadopago';
+import { criarServicoTranscricao } from './servicos/transcricao';
 
 /**
  * Servidor Node: API em /api e, se o app web estiver compilado
@@ -23,6 +24,7 @@ const app = criarApp({
   config,
   cofre: criarCofre(config.segredoCripto),
   ia: config.anthropicApiKey ? criarServicoIA({ apiKey: config.anthropicApiKey, modelo: config.modeloIa }) : null,
+  transcricao: config.elevenLabsApiKey ? criarServicoTranscricao({ apiKey: config.elevenLabsApiKey, modelo: config.modeloTranscricao }) : null,
   mp: criarServicoMercadoPago(config.mercadoPago),
   agora: () => new Date(),
 });
@@ -54,7 +56,7 @@ if (existsSync(pastaWeb)) {
 }
 
 serve({ fetch: app.fetch, port: config.porta }, (info) => {
-  console.log(`🍺 Saideira na porta ${info.port} (${conexao.tipo}${config.anthropicApiKey ? ', IA ligada' : ', IA desligada'})`);
+  console.log(`🍺 Saideira na porta ${info.port} (${conexao.tipo}${config.anthropicApiKey ? ', IA ligada' : ', IA desligada'}${config.elevenLabsApiKey ? ', ouvido ElevenLabs' : ''})`);
 });
 
 for (const sinal of ['SIGINT', 'SIGTERM', 'SIGBREAK'] as const) {
