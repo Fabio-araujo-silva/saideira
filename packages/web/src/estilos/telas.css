@@ -545,3 +545,139 @@ button.total-pessoa {
 button.total-pessoa:active {
   background: rgba(243, 239, 228, 0.08);
 }
+
+/* --- quadro do microfone: cada etapa ao vivo ------------------------------ */
+
+.mic-quadro {
+  position: fixed;
+  left: 50%;
+  bottom: calc(196px + var(--base-segura, 0px));
+  z-index: 30;
+  width: min(92vw, 500px);
+  transform: translateX(-50%);
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  background: var(--lousa-clara);
+  border: 2px solid var(--giz-linha);
+  border-radius: var(--mao-1);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  animation: mic-sobe 0.22s var(--suave);
+}
+.mic-quadro--alto {
+  bottom: calc(150px + var(--base-segura, 0px));
+}
+.mic-quadro--ouvindo {
+  border-color: var(--vermelho);
+}
+.mic-quadro--pronto {
+  border-color: var(--verde);
+}
+.mic-quadro--erro {
+  border-color: var(--laranja);
+}
+@keyframes mic-sobe {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+.mic-quadro__topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 1.15rem;
+}
+.mic-gravando {
+  color: var(--vermelho);
+  font-weight: 700;
+  animation: mic-pisca 1s steps(2, start) infinite;
+}
+@keyframes mic-pisca {
+  to {
+    opacity: 0.35;
+  }
+}
+.mic-ondas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 66px;
+}
+.mic-ondas span {
+  width: 9px;
+  border-radius: 6px;
+  background: var(--vermelho);
+  transition: height 0.06s linear;
+}
+.mic-limite {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--giz-fraco);
+  overflow: hidden;
+}
+.mic-limite span {
+  display: block;
+  height: 100%;
+  background: var(--vermelho);
+}
+.mic-dica {
+  margin: 0;
+  text-align: center;
+  color: var(--giz-2);
+}
+.mic-dica--alerta {
+  color: var(--laranja);
+}
+.mic-fala {
+  margin: 0;
+  font-size: 1.3rem;
+  line-height: 1.25;
+  color: var(--amarelo);
+}
+.mic-ouvi {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 2px dashed var(--giz-fraco);
+  border-radius: var(--mao-2);
+}
+.mic-passos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 1.1rem;
+  color: var(--giz-3);
+}
+.mic-passo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mic-passo--feito {
+  color: var(--verde);
+}
+.mic-passo--agora {
+  color: var(--giz);
+}
+.mic-passo__marca {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font-weight: 700;
+}
+.mic-passo--agora .mic-passo__marca {
+  border: 3px solid var(--giz-fraco);
+  border-top-color: var(--amarelo);
+  border-radius: 50%;
+  animation: mic-gira 0.8s linear infinite;
+}
+@keyframes mic-gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
