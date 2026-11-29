@@ -42,6 +42,12 @@ Toda regra aqui tem teste em `packages/nucleo`.
 
 - O coração: tirar foto da comanda → a IA lê os itens → **eu atrelo cada
   consumo às pessoas**.
+- **A conta é a que a IA leu**: o app não deixa editar nome, quantidade nem
+  valor dos itens, e não tem digitação manual de itens.
+- **Um jeito só de atribuir**: tocar no item e marcar quem consumiu (divide
+  igual entre os marcados; "todo mundo" marca todos). Atalho: o **microfone**
+  — falar "a pizza foi minha e da Ana, o chopp de todo mundo" e a IA distribui
+  (dá para desfazer).
 - Cada item pode ir para:
   - **todos** do rolê (comum ao grupo);
   - **algumas pessoas** (divide igual entre elas);

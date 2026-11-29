@@ -21,6 +21,14 @@ quem recebe vê **só aquela conta** e, por padrão, **marca o que consumiu** (a
 galera pra conta" no rolê (senha, link, zap, só ver), `/c/<codigo>` (senha → quem sou eu → marcar).
 API em `rotas/convite.ts`, sessão de convidado com `sessoes.role_id` bloqueada no resto da API.
 
+## Tela de atribuir minimalista (29/11/2026)
+
+Pedido do Fabio: **um jeito só** de atribuir (tocar no item → "De quem é?" com as pessoas), confiar
+na conta da IA (sem editar itens nem digitar), sem os recados da IA em cima, **dedinho animado** no
+primeiro item até a pessoa aprender, **microfone grande** em destaque e botões no mínimo. Saíram
+`ItemEditor.tsx` e `Garcom.tsx`; entraram `QuemConsumiu.tsx` e `Microfone.tsx`. As rotas da API de
+editar/criar item continuam existindo (não usadas pela tela).
+
 ## Visual
 
 Em 29/11/2026 o Fabio achou o vidro líquido péssimo e pediu **desenho de giz, sem liquid glass**.
