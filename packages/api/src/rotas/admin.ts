@@ -1,10 +1,10 @@
 import { formatarTelefone } from '@saideira/nucleo';
-import { asc, count, eq, max } from 'drizzle-orm';
+import { and, asc, count, eq, gte, max, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { z } from 'zod';
 import { lerCorpo, type Ambiente } from '../ambiente';
-import { allowlist, contas } from '../db/schema';
+import { allowlist, contas, tentativasConta } from '../db/schema';
 import { numeroDaAllowlist } from '../dominio/allowlist';
 import { ErroApi, invalido } from '../erros';
 import { iguaisEmTempoConstante } from '../seguranca/tokens';
@@ -12,11 +12,26 @@ import { iguaisEmTempoConstante } from '../seguranca/tokens';
 /** Painel do patrão (/administracaopatrao): quem pode usar a Saideira. */
 export const rotasAdmin = new Hono<Ambiente>();
 
+const JANELA_ADMIN_MS = 15 * 60_000;
+const MAX_ERROS_ADMIN = 10;
+
+/** Senha do painel, com freio: 10 erros em 15 min travam aquele IP (a senha é curta). */
 const exigirAdmin = createMiddleware<Ambiente>(async (c, next) => {
-  const senha = c.get('deps').config.adminSenha;
+  const { db, config, agora } = c.get('deps');
+  const senha = config.adminSenha;
   if (!senha) throw new ErroApi(503, 'admin_desligado', 'Painel desligado: falta SAIDEIRA_ADMIN_SENHA no servidor.');
+  const ip = `admin:${c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || c.req.header('x-real-ip') || 'local'}`;
+  const desde = new Date(agora().getTime() - JANELA_ADMIN_MS);
+  const [{ erros } = { erros: 0 }] = await db
+    .select({ erros: sql<number>`count(*)::int` })
+    .from(tentativasConta)
+    .where(and(eq(tentativasConta.ip, ip), eq(tentativasConta.sucesso, false), gte(tentativasConta.criadoEm, desde)));
+  if (erros >= MAX_ERROS_ADMIN) throw new ErroApi(429, 'muitas_tentativas', 'Muitas senhas erradas. Espera uns minutos.');
   const enviada = c.req.header('X-Admin-Senha') ?? '';
-  if (!enviada || !iguaisEmTempoConstante(enviada, senha)) throw new ErroApi(401, 'senha_admin', 'Senha do painel errada.');
+  if (!enviada || !iguaisEmTempoConstante(enviada, senha)) {
+    await db.insert(tentativasConta).values({ ip, sucesso: false });
+    throw new ErroApi(401, 'senha_admin', 'Senha do painel errada.');
+  }
   await next();
 });
 rotasAdmin.use('/api/admin/*', exigirAdmin);

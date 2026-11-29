@@ -58,6 +58,11 @@ describe('beta fechado (allowlist)', () => {
     expect((await req('GET', '/api/conta', undefined, conta)).json.conta.telefone).toBe('5516991234567');
   });
 
+  it('freia quem chuta a senha do painel', async () => {
+    for (let i = 0; i < 10; i++) await req('GET', '/api/admin/allowlist', undefined, { 'X-Admin-Senha': `errada${i}` });
+    expect((await req('GET', '/api/admin/allowlist', undefined, admin)).status).toBe(429);
+  });
+
   it('freia quem sai chutando números', async () => {
     for (let i = 0; i < 12; i++) await req('POST', '/api/conta/entrar', { telefone: `169900000${String(i).padStart(2, '0')}` });
     expect((await req('POST', '/api/conta/entrar', { telefone: '16990000099' })).status).toBe(429);
