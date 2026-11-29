@@ -1,61 +1,72 @@
 /* ==========================================================================
-   Telas específicas: atribuir itens, fechar, enviar, página pública.
+   Telas: a comanda como cardápio de lousa, fechar, enviar, página do Pix.
    ========================================================================== */
 
-/* --- pincel de pessoas (topo da tela de atribuir) ------------------------ */
+/* --- pincel de pessoas: faixa grudada no topo ----------------------------- */
 
 .pincel {
   position: sticky;
-  top: calc(8px + var(--topo-seguro));
+  top: 0;
   z-index: 15;
-  padding: 10px;
-  border-radius: 24px;
+  /* faixa de ponta a ponta da tela, com o conteúdo alinhado à coluna */
+  margin: 0 calc(50% - 50vw);
+  padding: calc(8px + var(--topo-seguro)) calc(50vw - 50%) 8px;
+  background: var(--lousa-escura);
+  border-bottom: 2px dashed var(--giz-fraco);
   display: grid;
-  gap: 8px;
+  gap: 4px;
 }
 
 .pincel .dica {
-  font-size: 0.8rem;
-  color: var(--texto-2);
-  padding: 0 4px;
+  font-size: 0.95rem;
+  color: var(--giz-3);
 }
 
-/* --- item da comanda ------------------------------------------------------ */
+/* --- item da comanda: linha de cardápio com pontilhado até o preço -------- */
 
 .item {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px 12px;
-  align-items: center;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 2px 8px;
   width: 100%;
-  padding: 14px 16px;
+  padding: 12px 4px;
   text-align: left;
-  border-radius: 20px;
-  transition:
-    transform 0.25s var(--mola),
-    border-color 0.25s,
-    box-shadow 0.25s;
+  border-bottom: 2px dashed var(--giz-fraco);
+  transition: background 0.2s;
   content-visibility: auto;
-  contain-intrinsic-size: auto 74px;
+  contain-intrinsic-size: auto 70px;
+}
+
+.item:hover {
+  background: rgba(243, 239, 228, 0.03);
 }
 
 .item:active {
-  transform: scale(0.985);
+  background: rgba(246, 214, 107, 0.06);
 }
 
 .item__nome {
-  font-weight: 650;
-  line-height: 1.25;
+  font-size: 1.2rem;
+  line-height: 1.2;
 }
 
 .item__qtd {
-  color: var(--cerveja);
-  font-weight: 750;
-  margin-right: 4px;
+  color: var(--amarelo);
+  margin-right: 6px;
+}
+
+/* o pontilhado entre o nome e o preço */
+.item__pontos {
+  align-self: end;
+  min-width: 16px;
+  height: 0.9em;
+  border-bottom: 2px dotted var(--giz-3);
+  margin-bottom: 0.3em;
 }
 
 .item__valor {
-  font-weight: 700;
+  font-size: 1.2rem;
   text-align: right;
 }
 
@@ -64,49 +75,24 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 24px;
+  min-height: 26px;
+  margin-top: 2px;
 }
 
-/* barra de "quanto do item já tem dono" */
-.item__barra {
-  flex: 1;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.1);
-  overflow: hidden;
-}
-.item__barra > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #ffd36b, var(--cerveja-forte));
-  transform-origin: 0 50%;
-  transition: transform 0.4s var(--suave);
-}
-
-.item--sem-dono {
-  border-color: rgba(246, 183, 60, 0.55);
-  box-shadow: var(--vidro-brilho), 0 0 0 1px rgba(246, 183, 60, 0.25), var(--vidro-sombra);
-}
-
-.item--sugerido {
-  border-style: dashed;
-  border-color: rgba(255, 244, 220, 0.45);
-}
-.item--sugerido .pilha-avatares {
-  opacity: 0.6;
+.item--sugerido .item__rodape {
+  opacity: 0.65;
 }
 
 .item--desconto .item__valor {
-  color: #9cf0bf;
+  color: var(--verde);
 }
 
 .item--tocado {
-  animation: tocado 0.45s var(--mola);
+  animation: tocado 0.4s var(--mola);
 }
 @keyframes tocado {
   40% {
-    transform: scale(1.03);
+    transform: scale(1.02) rotate(-0.5deg);
   }
 }
 
@@ -114,9 +100,10 @@
 
 .totais {
   display: flex;
-  gap: 6px;
+  gap: 14px;
   overflow-x: auto;
   scrollbar-width: none;
+  padding-bottom: 2px;
 }
 .totais::-webkit-scrollbar {
   display: none;
@@ -126,70 +113,67 @@
   flex: none;
   display: grid;
   justify-items: center;
-  gap: 2px;
-  min-width: 64px;
-  padding: 6px 8px;
-  border-radius: 16px;
-  background: rgba(0, 0, 0, 0.2);
-  font-size: 0.78rem;
+  gap: 0;
+  min-width: 58px;
+  font-size: 0.9rem;
+  color: var(--giz-2);
 }
 
 .total-pessoa strong {
-  font-size: 0.86rem;
+  font-size: 1.05rem;
+  font-weight: 400;
+  color: var(--giz);
 }
 
-/* --- stepper (+/-) -------------------------------------------------------- */
+/* --- stepper (− 2 +) ------------------------------------------------------- */
 
 .stepper {
   display: inline-flex;
   align-items: center;
-  border-radius: var(--raio-pilula);
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  gap: 2px;
 }
 .stepper button {
-  width: 40px;
+  width: 38px;
   height: 38px;
-  font-size: 1.25rem;
-  font-weight: 700;
+  border: 2px solid var(--giz-linha);
+  border-radius: 50% 46% 52% 48% / 48% 52% 46% 50%;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+.stepper button:disabled {
+  opacity: 0.3;
 }
 .stepper span {
-  min-width: 34px;
+  min-width: 36px;
   text-align: center;
-  font-weight: 750;
+  font-size: 1.25rem;
 }
 
-/* --- garçom de IA (lousa) ------------------------------------------------- */
+/* --- garçom (frase / voz) -------------------------------------------------- */
 
 .garcom {
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
-.garcom .entrada {
-  background: rgba(0, 0, 0, 0.25);
-  font-family: var(--fonte-giz);
-  font-size: 1.25rem;
-}
+
 .microfone[aria-pressed='true'] {
-  background: linear-gradient(180deg, #ff8a78, var(--tomate));
+  color: var(--vermelho);
+  border-color: var(--vermelho);
   animation: pulsar 1s ease-in-out infinite;
 }
 @keyframes pulsar {
   50% {
-    box-shadow: 0 0 0 10px rgba(239, 93, 71, 0);
-  }
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(239, 93, 71, 0.5);
+    transform: scale(1.08);
   }
 }
 
-/* --- fechamento ----------------------------------------------------------- */
+/* --- fechamento ------------------------------------------------------------ */
 
 .devedor {
   display: grid;
   gap: 10px;
-  padding: 14px 16px;
+  padding: 14px 4px;
+  border-bottom: 2px dashed var(--giz-fraco);
 }
 
 .devedor__topo {
@@ -209,40 +193,45 @@
   gap: 6px;
 }
 
-/* --- envio no zap --------------------------------------------------------- */
+/* --- envio no zap ---------------------------------------------------------- */
 
 .envio {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 12px 4px;
+  border-bottom: 2px dashed var(--giz-fraco);
 }
 
 .envio--feito {
-  opacity: 0.6;
+  opacity: 0.55;
 }
 
 .balao {
   white-space: pre-wrap;
-  font-size: 0.9rem;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 0.92rem;
   line-height: 1.4;
+  color: #e9edef;
   padding: 12px 14px;
-  border-radius: 16px 16px 16px 4px;
-  background: #1f3a2a;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  max-height: 260px;
+  border-radius: 12px 12px 12px 3px;
+  background: #1f3a2e;
+  max-height: 280px;
   overflow-y: auto;
   word-break: break-word;
 }
 
-/* --- página pública ------------------------------------------------------- */
+/* --- página do Pix --------------------------------------------------------- */
 
 .valor-gigante {
-  font-family: var(--fonte-letreiro);
-  font-size: clamp(2.6rem, 12vw, 3.6rem);
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: clamp(3rem, 15vw, 4.2rem);
   line-height: 1;
   text-align: center;
-  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), 0 0 40px rgba(246, 183, 60, 0.35);
+  color: var(--amarelo);
+  -webkit-mask-image: var(--falhas);
+  mask-image: var(--falhas);
 }
 
 .copia-cola {
@@ -250,24 +239,55 @@
   font-size: 0.72rem;
   word-break: break-all;
   padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.35);
-  max-height: 86px;
+  border: 2px dashed var(--giz-fraco);
+  border-radius: 8px;
+  color: var(--giz-2);
+  max-height: 90px;
   overflow: hidden;
 }
 
 .brinde {
-  font-size: 4.5rem;
-  text-align: center;
-  animation: brindar 1.2s var(--mola) both;
+  width: 120px;
+  margin: 0 auto;
+  animation: brindar 1s var(--mola) both;
 }
 @keyframes brindar {
   0% {
-    transform: scale(0.2) rotate(-30deg);
+    transform: scale(0.3) rotate(-25deg);
     opacity: 0;
   }
   60% {
-    transform: scale(1.15) rotate(8deg);
+    transform: scale(1.1) rotate(6deg);
     opacity: 1;
   }
+}
+
+/* --- extrato tipo cardápio (fechado, página pública) ---------------------- */
+
+.conta {
+  display: grid;
+  gap: 6px;
+}
+
+.conta__linha {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.conta__linha::after {
+  content: none;
+}
+
+.conta__pontos {
+  border-bottom: 2px dotted var(--giz-fraco);
+  height: 0.8em;
+  margin-bottom: 0.3em;
+}
+
+.conta__total {
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: 1.4rem;
 }
