@@ -8,6 +8,7 @@ import { Avatar } from '../componentes/Avatar';
 import { useAvisos } from '../componentes/Avisos';
 import { CampoDinheiro, Carregando, Folha, Segmentado } from '../componentes/Controles';
 import { primeiroNome, reais, tempoAtras } from '../util/formato';
+import { copiarTexto } from '../util/copiar';
 
 /**
  * Quem deve quanto. Do meu ponto de vista primeiro (te devem / você deve),
@@ -143,7 +144,7 @@ export function Saldos() {
                 {aberta?.pixCopiaECola && (
                   <button
                     className="botao botao--pequeno"
-                    onClick={() => void navigator.clipboard.writeText(aberta.pixCopiaECola!).then(() => avisos.mostrar('Copia-e-cola copiado!'))}
+                    onClick={() => void copiarTexto(aberta.pixCopiaECola!).then((ok) => avisos.mostrar(ok ? 'Copia-e-cola copiado!' : 'Não deu pra copiar aqui.', ok ? undefined : { tipo: 'erro' }))}
                   >
                     Copiar Pix
                   </button>

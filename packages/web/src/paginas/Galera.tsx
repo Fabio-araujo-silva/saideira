@@ -8,6 +8,7 @@ import { Avatar } from '../componentes/Avatar';
 import { useAvisos } from '../componentes/Avisos';
 import { Carregando, Folha } from '../componentes/Controles';
 import { Icone } from '../componentes/Icone';
+import { copiarTexto } from '../util/copiar';
 
 /** A galera do grupo: cadastrar quem sempre sai junto e convidar pelo link. */
 export function Galera() {
@@ -25,8 +26,8 @@ export function Galera() {
     const texto = `Bora dividir as contas do *${grupo.data.grupo.nome}* no Saideira 🍻\n${link}\nO PIN eu te passo aqui.`;
     if (navigator.share) await navigator.share({ text: texto }).catch(() => undefined);
     else {
-      await navigator.clipboard.writeText(texto);
-      avisos.mostrar('Convite copiado!');
+      if (await copiarTexto(texto)) avisos.mostrar('Convite copiado!');
+      else avisos.mostrar('Não deu pra copiar aqui.', { tipo: 'erro' });
     }
   };
 

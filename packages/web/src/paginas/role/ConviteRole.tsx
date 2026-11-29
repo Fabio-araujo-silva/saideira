@@ -4,6 +4,7 @@ import { api } from '../../api/cliente';
 import { useAvisos } from '../../componentes/Avisos';
 import { Carregando, Interruptor } from '../../componentes/Controles';
 import { Icone } from '../../componentes/Icone';
+import { copiarTexto } from '../../util/copiar';
 
 interface Convite {
   codigo: string;
@@ -43,12 +44,8 @@ export function ConviteRole({ slug, roleId, nomeRole }: { slug: string; roleId: 
   };
 
   const copiar = async () => {
-    try {
-      await navigator.clipboard.writeText(texto);
-      avisos.mostrar('Link e senha copiados!');
-    } catch {
-      avisos.mostrar('Não deu pra copiar aqui. Usa o botão do zap.', { tipo: 'erro' });
-    }
+    if (await copiarTexto(texto)) avisos.mostrar('Link e senha copiados!');
+    else avisos.mostrar('Não deu pra copiar aqui. Usa o botão do zap.', { tipo: 'erro' });
   };
 
   return (

@@ -6,6 +6,7 @@ import { useAvisos } from '../componentes/Avisos';
 import { Carregando } from '../componentes/Controles';
 import { QrPix } from '../componentes/QrPix';
 import { primeiroNome, reais } from '../util/formato';
+import { copiarTexto } from '../util/copiar';
 
 /**
  * O link que vai no zap: a parte da pessoa, o QR, o copia-e-cola e o
@@ -37,12 +38,8 @@ export function PaginaPublica() {
   const valor = c ? c.valorCentavos - c.pagoCentavos : (parte?.totalCentavos ?? 0);
 
   const copiar = async (texto: string) => {
-    try {
-      await navigator.clipboard.writeText(texto);
-      avisos.mostrar('Copiado! Agora cola no app do banco.');
-    } catch {
-      avisos.mostrar('Seleciona e copia o código abaixo.', { tipo: 'erro' });
-    }
+    if (await copiarTexto(texto)) avisos.mostrar('Copiado! Agora cola no app do banco.');
+    else avisos.mostrar('Seleciona e copia o código abaixo.', { tipo: 'erro' });
   };
 
   return (
