@@ -443,3 +443,67 @@
     opacity: 1;
   }
 }
+
+/* --- itens sem dono: respiram devagar até alguém assumir ------------------ */
+
+.item--sem-dono::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--amarelo);
+  -webkit-mask-image: var(--falhas);
+  mask-image: var(--falhas);
+  animation: sem-dono-risca 2.4s ease-in-out infinite;
+}
+
+.item--sem-dono {
+  animation: sem-dono-fundo 2.4s ease-in-out infinite;
+}
+
+.item--sem-dono .item__rodape .cor-amarelo {
+  animation: sem-dono-texto 2.4s ease-in-out infinite;
+}
+
+@keyframes sem-dono-fundo {
+  0%,
+  100% {
+    background: rgba(246, 214, 107, 0);
+  }
+  50% {
+    background: rgba(246, 214, 107, 0.07);
+  }
+}
+
+@keyframes sem-dono-risca {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes sem-dono-texto {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* quem pede menos movimento: destaque parado */
+@media (prefers-reduced-motion: reduce) {
+  .item--sem-dono {
+    background: rgba(246, 214, 107, 0.06);
+  }
+  .item--sem-dono::before {
+    opacity: 1;
+  }
+}
