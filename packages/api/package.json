@@ -5,12 +5,13 @@
   "description": "API da Saideira: grupos, rolês, leitura de comanda com Claude, livro de dívidas e cobranças Pix.",
   "type": "module",
   "scripts": {
-    "dev": "tsx watch --env-file-if-exists=../../.env src/servidor.ts",
+    "dev": "tsx --env-file-if-exists=../../.env src/servidor.ts",
     "start": "tsx --env-file-if-exists=../../.env src/servidor.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
     "db:gerar": "drizzle-kit generate",
-    "demo": "tsx scripts/demo.ts"
+    "demo": "tsx scripts/demo.ts",
+    "parar": "node -e \"fetch('http://localhost:'+(process.env.PORT||8790)+'/api/dev/desligar',{method:'POST'}).then(r=>r.json()).then(console.log).catch(()=>console.log('servidor já estava desligado'))\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
+import { getConnInfo } from '@hono/node-server/conninfo';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { criarApp } from './app';
 import { lerConfiguracao } from './config';
@@ -26,6 +27,25 @@ const app = criarApp({
   agora: () => new Date(),
 });
 
+async function desligar() {
+  await conexao.fechar();
+  process.exit(0);
+}
+
+/**
+ * Só em desenvolvimento e só do próprio computador: desliga fechando o
+ * banco direito. No Windows não dá para mandar SIGTERM, e matar o processo
+ * à força corrompe a pasta do PGlite.
+ */
+if (!config.producao) {
+  app.post('/api/dev/desligar', (c) => {
+    const ip = getConnInfo(c).remote.address ?? '';
+    if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip)) return c.json({ erro: 'proibido' }, 403);
+    setTimeout(() => void desligar(), 50);
+    return c.json({ ok: true, mensagem: 'Desligando com o banco fechado.' });
+  });
+}
+
 const pastaWeb = resolve(dirname(fileURLToPath(import.meta.url)), '../../web/dist');
 if (existsSync(pastaWeb)) {
   app.use('/assets/*', serveStatic({ root: pastaWeb, onFound: (_p, c) => c.header('Cache-Control', 'public, max-age=31536000, immutable') }));
@@ -37,9 +57,6 @@ serve({ fetch: app.fetch, port: config.porta }, (info) => {
   console.log(`🍺 Saideira na porta ${info.port} (${conexao.tipo}${config.anthropicApiKey ? ', IA ligada' : ', IA desligada'})`);
 });
 
-for (const sinal of ['SIGINT', 'SIGTERM'] as const) {
-  process.on(sinal, async () => {
-    await conexao.fechar();
-    process.exit(0);
-  });
+for (const sinal of ['SIGINT', 'SIGTERM', 'SIGBREAK'] as const) {
+  process.on(sinal, () => void desligar());
 }
