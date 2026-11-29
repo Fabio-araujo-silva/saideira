@@ -1,7 +1,7 @@
 import type { ConfigServico } from '@saideira/nucleo';
 import type { Membro } from '../../api/tipos';
 import { Avatar } from '../../componentes/Avatar';
-import { Interruptor, Segmentado } from '../../componentes/Controles';
+import { Interruptor } from '../../componentes/Controles';
 import { primeiroNome, reais } from '../../util/formato';
 
 /** A comanda tinha serviço? (o modo "nenhum" também é usado quando a casa não cobra) */
@@ -62,15 +62,6 @@ export function TaxaServico({
 
       {ligado ? (
         <>
-          <Segmentado
-            rotulo="Como dividir o serviço"
-            valor={servico.modo === 'igual' ? 'igual' : 'proporcional'}
-            aoMudar={(v) => aoMudar({ modo: v })}
-            opcoes={[
-              { valor: 'proporcional', rotulo: 'proporcional' },
-              { valor: 'igual', rotulo: 'igual pra todos' },
-            ]}
-          />
           <strong>Quem paga serviço</strong>
           <div className="coluna" style={{ gap: 2 }}>
             {participantes.map((id) => {
