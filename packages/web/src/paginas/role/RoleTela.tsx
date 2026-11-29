@@ -1,4 +1,4 @@
-import { restoParaTodos, tocarComPincel, tornarComum, modoItem, type Porcao } from '@saideira/nucleo';
+import type { Porcao } from '@saideira/nucleo';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -8,20 +8,20 @@ import type { ItemApi, Membro, RoleCompleto } from '../../api/tipos';
 import { Avatar } from '../../componentes/Avatar';
 import { useAvisos } from '../../componentes/Avisos';
 import { BarraFixa, Carregando, CopoAmericano, Folha } from '../../componentes/Controles';
-import { prepararFoto } from '../../util/imagem';
-import { reais, vibrar } from '../../util/formato';
 import { Icone } from '../../componentes/Icone';
+import { prepararFoto } from '../../util/imagem';
+import { reais } from '../../util/formato';
 import { ConviteRole } from './ConviteRole';
-import { Garcom } from './Garcom';
 import { ItemCartao } from './ItemCartao';
-import { ItemEditor, type CamposItem } from './ItemEditor';
+import { Microfone } from './Microfone';
+import { QuemConsumiu } from './QuemConsumiu';
 import { useAtribuicao } from './useAtribuicao';
 
-const TODOS = '__todos__';
+const CHAVE_APRENDEU = 'saideira:aprendeu-a-tocar';
 
 /**
- * O coração do app: atribuir cada consumo da comanda às pessoas.
- * Escolhe gente no pincel lá em cima e vai tocando nos itens.
+ * O coração do app: dizer de quem é cada item da comanda.
+ * Um jeito só: toca no item e marca quem consumiu. Ou fala no microfone.
  */
 export function RoleTela() {
   const { slug = '', roleId = '' } = useParams();
@@ -33,42 +33,26 @@ export function RoleTela() {
   const navegar = useNavigate();
   const { itens, participantes, divisao, aplicar, salvando, salvarAgora } = useAtribuicao(slug, roleId, role.data);
 
-  const [pincel, setPincel] = useState<string[]>([]);
-  const [editando, setEditando] = useState<ItemApi | 'novo' | null>(null);
+  const [aberto, setAberto] = useState<string | null>(null);
   const [lendo, setLendo] = useState(false);
   const [quemFoi, setQuemFoi] = useState(false);
   const [busca, setBusca] = useSearchParams();
   const [convidando, setConvidando] = useState(busca.get('convidar') === '1');
-  const [tocado, setTocado] = useState<string | null>(null);
+  const [aprendeu, setAprendeu] = useState(() => localStorage.getItem(CHAVE_APRENDEU) === '1');
   const inputFoto = useRef<HTMLInputElement>(null);
 
   const membros = useMemo(() => new Map<string, Membro>((grupo.data?.membros ?? []).map((m) => [m.id, m])), [grupo.data?.membros]);
 
   const tocarItem = useCallback(
     (item: ItemApi) => {
-      if (pincel.length === 0) {
-        setEditando(item);
-        return;
+      setAberto(item.id);
+      if (!aprendeu) {
+        localStorage.setItem(CHAVE_APRENDEU, '1');
+        setAprendeu(true);
       }
-      vibrar();
-      setTocado(item.id);
-      window.setTimeout(() => setTocado(null), 450);
-      let novas: Porcao[];
-      if (pincel[0] === TODOS) novas = modoItem(item) === 'comum' ? [] : tornarComum(item);
-      else novas = tocarComPincel({ ...item }, pincel, participantes);
-      aplicar(item.id, novas);
     },
-    [pincel, participantes, aplicar],
+    [aprendeu],
   );
-
-  const restoComum = () => {
-    for (const item of itens) {
-      if (item.tipo === 'desconto' && item.porcoes.length === 0) continue;
-      const novas = restoParaTodos({ ...item });
-      if (novas !== item.porcoes) aplicar(item.id, novas);
-    }
-    avisos.mostrar('O resto foi pra todo mundo.');
-  };
 
   const mandarFotos = async (arquivos: FileList | null) => {
     if (!arquivos || arquivos.length === 0) return;
@@ -76,34 +60,12 @@ export function RoleTela() {
     try {
       const imagens = await Promise.all([...arquivos].slice(0, 4).map((a) => prepararFoto(a)));
       const r = await acao.mutateAsync({ metodo: 'POST', caminho: '/comandas', corpo: { imagens } });
-      const problemas = r.leitura?.problemas.length ?? 0;
-      avisos.mostrar(problemas ? `Li ${r.leitura?.itensLidos} itens — confere os destacados.` : `Li ${r.leitura?.itensLidos} itens. Agora diz de quem é cada um!`);
+      avisos.mostrar(`Li ${r.leitura?.itensLidos} itens. Agora diz de quem é cada um!`);
     } catch (e) {
       avisos.erro(e);
     } finally {
       setLendo(false);
       if (inputFoto.current) inputFoto.current.value = '';
-    }
-  };
-
-  const salvarItem = async (campos: CamposItem) => {
-    const soma = campos.porcoes.reduce((s, p) => s + p.quantidade, 0);
-    const corpo = { ...campos, porcoes: soma > campos.quantidade ? [] : campos.porcoes };
-    try {
-      if (editando === 'novo') await acao.mutateAsync({ metodo: 'POST', caminho: '/itens', corpo });
-      else if (editando) await acao.mutateAsync({ metodo: 'PATCH', caminho: `/itens/${editando.id}`, corpo });
-      setEditando(null);
-    } catch (e) {
-      avisos.erro(e);
-    }
-  };
-
-  const excluirItem = async (item: ItemApi) => {
-    try {
-      await acao.mutateAsync({ metodo: 'DELETE', caminho: `/itens/${item.id}` });
-      setEditando(null);
-    } catch (e) {
-      avisos.erro(e);
     }
   };
 
@@ -118,11 +80,14 @@ export function RoleTela() {
   if (r.status !== 'aberto') return <RoleEncerrado slug={slug} dados={role.data} membros={membros} />;
 
   const totais = divisao?.partes ?? [];
-  const pendente = divisao?.pendenteCentavos ?? 0;
+  const faltam = divisao?.pendencias.length ?? 0;
   const semItens = itens.length === 0;
+  const itemAberto = aberto ? itens.find((i) => i.id === aberto) : undefined;
+  // o dedinho vai no primeiro item sem dono, até a pessoa tocar num item
+  const itemDaDica = aprendeu ? null : itens.find((i) => i.porcoes.length === 0)?.id;
 
   return (
-    <main className="pagina" style={{ paddingBottom: 220 }}>
+    <main className="pagina" style={{ paddingBottom: 240 }}>
       <header className="cabecalho">
         <Link to={`/g/${slug}`} className="botao botao--icone" aria-label="Voltar">
           <Icone nome="voltar" />
@@ -144,7 +109,7 @@ export function RoleTela() {
       {lendo ? (
         <CopoAmericano legenda="lendo a comanda… já já sai" />
       ) : semItens ? (
-        <section className="coluna" style={{ justifyItems: 'center', textAlign: 'center', padding: '24px 0 8px', gap: 16 }}>
+        <section className="coluna" style={{ justifyItems: 'center', textAlign: 'center', padding: '28px 0 8px', gap: 16 }}>
           <Icone nome="comanda" tam={72} />
           <h2 className="letreiro" style={{ fontSize: '1.9rem' }}>
             Fotografa a comanda
@@ -155,80 +120,26 @@ export function RoleTela() {
           <button className="botao botao--chope botao--grande" onClick={() => inputFoto.current?.click()} disabled={!grupo.data.recursos.leituraComanda}>
             <Icone nome="camera" tam={26} /> Tirar foto
           </button>
-          {!grupo.data.recursos.leituraComanda && <span className="mini">A leitura automática está desligada neste servidor.</span>}
-          <button className="botao botao--texto" onClick={() => setEditando('novo')}>
-            <Icone nome="lapis" tam={20} /> ou digita os itens
-          </button>
+          {!grupo.data.recursos.leituraComanda && <span className="mini">A leitura da comanda está desligada neste servidor.</span>}
         </section>
-      ) : null}
-
-      {!semItens && (
-        <div className="pincel">
-          <div className="dica">
-            {pincel.length ? 'agora toca nos itens que são dele(s)' : 'escolhe quem e toca nos itens · sem ninguém escolhido, o toque edita'}
-          </div>
-          <div className="rolar-x">
-            <button className="chip chip--sem-avatar" aria-pressed={pincel[0] === TODOS} onClick={() => setPincel((p) => (p[0] === TODOS ? [] : [TODOS]))}>
-              <Icone nome="galera" tam={22} /> todos
-            </button>
-            {participantes.map((id) => {
-              const m = membros.get(id);
-              if (!m) return null;
-              const ativo = pincel.includes(id);
-              return (
-                <button
-                  key={id}
-                  className="chip"
-                  aria-pressed={ativo}
-                  onClick={() => {
-                    vibrar();
-                    setPincel((p) => {
-                      const sem = p.filter((x) => x !== TODOS);
-                      return ativo ? sem.filter((x) => x !== id) : [...sem, id];
-                    });
-                  }}
-                >
-                  <Avatar membro={m} tam={30} />
-                  {m.nome.split(' ')[0]}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {!semItens && (role.data.comandas[0]?.observacoes.length ?? 0) > 0 && (
-        <div className="lousa">
-          O garçom anotou:
-          {role.data.comandas[0]!.observacoes.map((o, i) => (
-            <div key={i} style={{ fontSize: '1rem' }}>
-              {o}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {role.data.conferencia.length > 0 && (
-        <div className="lousa">
-          Confere com a comanda:
-          {role.data.conferencia.map((p, i) => (
-            <div key={i} style={{ fontSize: '1rem' }}>
-              {textoProblema(p)}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {!semItens && (
+      ) : (
         <section style={{ display: 'grid' }}>
           {itens.map((item) => (
-            <ItemCartao key={item.id} item={item} participantes={participantes} membros={membros} aoTocar={tocarItem} tocado={tocado === item.id} />
+            <ItemCartao
+              key={item.id}
+              item={item}
+              participantes={participantes}
+              membros={membros}
+              aoTocar={tocarItem}
+              tocado={false}
+              dica={item.id === itemDaDica}
+            />
           ))}
           {divisao && (
             <div className="conta" style={{ padding: '14px 4px 0' }}>
               {divisao.servicoTotalCentavos > 0 && (
                 <div className="conta__linha discreto">
-                  <span>serviço ({r.configDivisao.servico.modo === 'igual' ? 'igual' : 'proporcional'})</span>
+                  <span>serviço</span>
                   <span className="conta__pontos" />
                   <span className="dinheiro">{reais(divisao.servicoTotalCentavos)}</span>
                 </div>
@@ -240,22 +151,10 @@ export function RoleTela() {
               </div>
             </div>
           )}
-          <div className="linha" style={{ gap: 4, justifyContent: 'center', paddingTop: 10, flexWrap: 'wrap' }}>
-            <button className="botao botao--texto" onClick={() => setEditando('novo')}>
-              <Icone nome="mais" tam={20} /> item
-            </button>
-            {grupo.data.recursos.leituraComanda && (
-              <button className="botao botao--texto" onClick={() => inputFoto.current?.click()}>
-                <Icone nome="camera" tam={20} /> mais uma foto
-              </button>
-            )}
-          </div>
         </section>
       )}
 
-      {!semItens && grupo.data.recursos.leituraComanda && <Garcom slug={slug} roleId={roleId} aoAntes={salvarAgora} />}
-
-      {!semItens && (
+      {!semItens && !lendo && (
         <BarraFixa>
           <div className="totais">
             {totais.map((p) => {
@@ -270,27 +169,27 @@ export function RoleTela() {
               );
             })}
           </div>
-          {pendente > 0 ? (
-            <button className="botao botao--grande" onClick={restoComum}>
-              o resto é de todo mundo <span className="cor-amarelo dinheiro">({reais(pendente)})</span>
-            </button>
+          {faltam > 0 ? (
+            <Microfone slug={slug} roleId={roleId} aoAntes={salvarAgora} />
           ) : (
-            <button className="botao botao--chope botao--grande" onClick={() => void irFechar()} disabled={salvando}>
-              Fechar a conta <Icone nome="seguir" />
-            </button>
+            <div className="linha" style={{ gap: 12 }}>
+              <Microfone slug={slug} roleId={roleId} aoAntes={salvarAgora} compacto />
+              <button className="botao botao--chope botao--grande" style={{ flex: 1 }} onClick={() => void irFechar()} disabled={salvando}>
+                Fechar a conta <Icone nome="seguir" />
+              </button>
+            </div>
           )}
         </BarraFixa>
       )}
 
-      <Folha aberta={editando != null} aoFechar={() => setEditando(null)} titulo={editando === 'novo' ? 'Novo item' : 'Item'}>
-        {editando != null && (
-          <ItemEditor
-            key={editando === 'novo' ? 'novo' : editando.id}
-            item={editando === 'novo' ? null : editando}
+      <Folha aberta={itemAberto != null} aoFechar={() => setAberto(null)} titulo="De quem é?">
+        {itemAberto && (
+          <QuemConsumiu
+            item={itemAberto}
             participantes={participantes}
             membros={membros}
-            aoSalvar={(c) => void salvarItem(c)}
-            aoExcluir={editando !== 'novo' ? () => void excluirItem(editando) : undefined}
+            aoMudar={(porcoes: Porcao[]) => aplicar(itemAberto.id, porcoes)}
+            aoFechar={() => setAberto(null)}
           />
         )}
       </Folha>
@@ -322,19 +221,6 @@ export function RoleTela() {
       </Folha>
     </main>
   );
-}
-
-function textoProblema(p: RoleCompleto['conferencia'][number]): string {
-  switch (p.codigo) {
-    case 'subtotal_diverge':
-      return `Itens somam ${reais(p.somaItensCentavos)}, mas o subtotal impresso é ${reais(p.impressoCentavos)}.`;
-    case 'total_diverge':
-      return `A conta deu ${reais(p.calculadoCentavos)}, mas o total impresso é ${reais(p.impressoCentavos)}.`;
-    case 'linha_inconsistente':
-      return `Uma linha não bate (quantidade × preço): ${reais(p.lidoCentavos)} lido, ${reais(p.esperadoCentavos)} esperado.`;
-    case 'servico_atipico':
-      return `Serviço de ${p.percentual}% — diferente do comum.`;
-  }
 }
 
 /** Gerenciar quem está no rolê: tira quem não foi, põe quem chegou. */
