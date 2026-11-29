@@ -204,6 +204,14 @@
 .pilha-avatares .avatar:first-child {
   margin-left: 0;
 }
+/* todo mundo: rostinhos bem espremidos, um por cima do outro */
+.pilha-avatares--espremida .avatar {
+  --tam: 24px;
+  margin-left: -13px;
+}
+.pilha-avatares--espremida .avatar:first-child {
+  margin-left: 0;
+}
 
 /* --------------------------------------------------------------------------
    Campos: escrever na lousa, com a linha de giz embaixo

@@ -1,10 +1,15 @@
-import { membrosDoAlvo, modoItem, unidadesLivres } from '@saideira/nucleo';
+import { membrosDoAlvo, modoItem, unidadesDe, unidadesLivres } from '@saideira/nucleo';
 import { memo, type ReactNode } from 'react';
 import type { ItemApi, Membro } from '../../api/tipos';
 import { PilhaAvatares } from '../../componentes/Avatar';
 import { reais } from '../../util/formato';
 
 const num = (q: number) => q.toLocaleString('pt-BR');
+
+/** Dividido por unidade: só porções de uma pessoa cada (ex.: João 2, Maria 1). */
+export function porUnidade(item: Pick<ItemApi, 'porcoes'>): boolean {
+  return item.porcoes.length > 0 && item.porcoes.every((p) => p.alvo.tipo === 'pessoas' && p.alvo.ids.length === 1);
+}
 
 /**
  * Um item da comanda escrito como no cardápio da lousa:
@@ -44,6 +49,13 @@ export const ItemCartao = memo(function ItemCartao({
   if (descontoAuto) rotulo = <span className="mini">desconto, dividido no proporcional</span>;
   else if (modo === 'vazio') rotulo = <span className="cor-amarelo" style={{ fontSize: '0.95rem' }}>de quem é?</span>;
   else if (modo === 'comum') rotulo = <span className="mini">todo mundo</span>;
+  else if (porUnidade(item))
+    rotulo = (
+      <span className="mini">
+        {pessoas.map((m) => `${m.nome.split(' ')[0]} ${num(unidadesDe(item, m.id))}`).join(' · ')}
+        {livres > 0 && <span className="cor-amarelo"> · falta dono pra {num(livres)}</span>}
+      </span>
+    );
   else if (livres > 0) rotulo = <span className="cor-amarelo" style={{ fontSize: '0.95rem' }}>falta dono pra {num(livres)}</span>;
   else rotulo = <span className="mini">{pessoas.length === 1 ? `só ${pessoas[0]!.nome.split(' ')[0]}` : `dividido por ${pessoas.length}`}</span>;
 
@@ -57,7 +69,7 @@ export const ItemCartao = memo(function ItemCartao({
       <span className="item__pontos" />
       <span className="item__valor dinheiro">{reais(item.totalCentavos)}</span>
       <span className="item__rodape">
-        {pessoas.length > 0 && modo !== 'comum' && <PilhaAvatares membros={pessoas} limite={6} />}
+        {pessoas.length > 0 && <PilhaAvatares membros={pessoas} limite={modo === 'comum' ? 12 : 6} espremida={modo === 'comum'} />}
         {rotulo}
         {item.sugeridoPorIa && <span className="etiqueta">palpite</span>}
       </span>

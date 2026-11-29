@@ -11,12 +11,12 @@ export function Avatar({ membro, tam = 30, titulo }: { membro: Pessoa; tam?: num
   );
 }
 
-/** Rostinhos empilhados de quem está num item; "+3" quando passa do limite. */
-export function PilhaAvatares({ membros, limite = 4 }: { membros: Pessoa[]; limite?: number }) {
+/** Rostinhos empilhados de quem está num item; "+3" quando passa do limite. Espremida = todo mundo. */
+export function PilhaAvatares({ membros, limite = 4, espremida = false }: { membros: Pessoa[]; limite?: number; espremida?: boolean }) {
   const visiveis = membros.slice(0, limite);
   const resto = membros.length - visiveis.length;
   return (
-    <span className="pilha-avatares" aria-label={membros.map((m) => m.nome).join(', ')}>
+    <span className={`pilha-avatares ${espremida ? 'pilha-avatares--espremida' : ''}`} aria-label={membros.map((m) => m.nome).join(', ')}>
       {visiveis.map((m, i) => (
         <Avatar key={i} membro={m} tam={24} />
       ))}
