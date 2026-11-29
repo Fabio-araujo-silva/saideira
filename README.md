@@ -44,7 +44,7 @@ Monorepo TypeScript (npm workspaces):
 |---|---|
 | [`packages/nucleo`](packages/nucleo) | Regras puras e testadas: divisão em **frações exatas** (BigInt) com arredondamento por maiores restos — a soma das partes sempre bate com a conta, centavo por centavo —, livro de dívidas só de inclusão, planejador de cobranças, Pix copia-e-cola (BR Code com CRC16), mensagens do WhatsApp. |
 | [`packages/api`](packages/api) | Hono + Drizzle. **Postgres** em produção, **PGlite** (Postgres em WebAssembly) local e nos testes. Claude (`claude-opus-5-5`, saída estruturada) para ler a comanda e entender frases. Mercado Pago: Pix, OAuth com PKCE, webhook com assinatura verificada e idempotente. |
-| [`packages/web`](packages/web) | React + Vite, PWA. Vidro líquido com cara de boteco (copo americano, azulejo, luz âmbar, lousa de giz). Atribuição otimista, calculada no aparelho com o mesmo núcleo do servidor. Animações só em `transform`/`opacity` e **modo leve** sem desfoque para celulares mais fracos. |
+| [`packages/web`](packages/web) | React + Vite, PWA. Visual de **lousa de boteco desenhada a giz**: a comanda vira cardápio com pontilhado até o preço, caixas e ícones rabiscados à mão, gizes coloridos. Atribuição otimista, calculada no aparelho com o mesmo núcleo do servidor. Sem desfoque nem efeitos pesados: leve em qualquer celular. |
 
 O banco foi feito para não perder dinheiro de vista: o livro nunca apaga linha (corrige com estorno), cada cobrança tem chave de idempotência, o mesmo pagamento do Mercado Pago nunca entra duas vezes, e se alguém paga um Pix que já tinha sido substituído o dinheiro é registrado e a cobrança nova fica marcada para reemitir.
 

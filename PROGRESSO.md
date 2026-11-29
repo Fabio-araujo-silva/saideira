@@ -13,6 +13,13 @@ fila de envio no zap → página pública com QR → saldos → "já pagou".
   IA e Mercado Pago falsos). Typecheck limpo nos 3 pacotes; `vite build` ok.
 - Repo público: https://github.com/Fabio-araujo-silva/saideira (110+ commits, só em nome do Fabio).
 
+## Visual
+
+Em 29/11/2026 o Fabio achou o vidro líquido péssimo e pediu **desenho de giz, sem liquid glass**.
+Agora é lousa de boteco: fundo verde-escuro com poeira de giz, títulos em Cabin Sketch, texto em
+Patrick Hand, caixas com cantos tortos, ícones desenhados à mão (`componentes/Icone.tsx`), itens
+como linhas de cardápio com pontilhado até o preço. Nada de backdrop-filter.
+
 ## Como retomar
 
 ```bash
