@@ -58,6 +58,8 @@ export const grupos = pgTable('grupos', {
   nome: text('nome').notNull(),
   /** scrypt do PIN de 4 dígitos (formato sal:hash). */
   pinHash: text('pin_hash').notNull(),
+  /** O mesmo PIN cifrado (AES-GCM), para quem já está no grupo poder ver e repassar. */
+  pinCifrado: text('pin_cifrado'),
   config: jsonb('config').$type<ConfigGrupo>().notNull(),
   /** Trava de tentativas de PIN: até quando o grupo recusa novas tentativas. */
   travadoAte: timestamp('travado_ate', { withTimezone: true }),
@@ -104,6 +106,11 @@ export const sessoes = pgTable(
       .notNull()
       .references(() => grupos.id, { onDelete: 'cascade' }),
     membroId: uuid('membro_id').references(() => membros.id, { onDelete: 'set null' }),
+    /**
+     * Sessão de convidado: entrou pelo link de UM rolê e só enxerga ele.
+     * null = sessão de quem está no grupo (vê e administra tudo).
+     */
+    roleId: uuid('role_id'),
     /** sha256 do token; o token em si só existe no aparelho. */
     tokenHash: text('token_hash').notNull().unique(),
     userAgent: text('user_agent'),
@@ -121,11 +128,13 @@ export const tentativasPin = pgTable(
     grupoId: uuid('grupo_id')
       .notNull()
       .references(() => grupos.id, { onDelete: 'cascade' }),
+    /** Tentativa na senha de um rolê (link de convidado); null = PIN do grupo. */
+    roleId: uuid('role_id'),
     ip: text('ip'),
     sucesso: boolean('sucesso').notNull(),
     criadoEm: criadoEm(),
   },
-  (t) => [index('tentativas_grupo_idx').on(t.grupoId, t.criadoEm)],
+  (t) => [index('tentativas_grupo_idx').on(t.grupoId, t.criadoEm), index('tentativas_role_idx').on(t.roleId, t.criadoEm)],
 );
 
 // ---------------------------------------------------------------------------
@@ -155,6 +164,14 @@ export const roles = pgTable(
     impresso: jsonb('impresso').$type<ImpressoComanda>().notNull().default({}),
     /** Sobe a cada mudança; o app usa para saber se precisa recarregar. */
     versao: integer('versao').notNull().default(1),
+    /** Código do link do rolê (/c/<codigo>). Não revela o grupo. */
+    codigo: text('codigo').unique(),
+    /** Senha de 4 dígitos do rolê: scrypt para conferir, cifrada para mostrar a quem administra. */
+    pinHash: text('pin_hash'),
+    pinCifrado: text('pin_cifrado'),
+    /** Quem entra pelo link pode marcar o que consumiu (padrão) ou só ver. */
+    convidadosMarcam: boolean('convidados_marcam').notNull().default(true),
+    travadoAte: timestamp('travado_ate', { withTimezone: true }),
     criadoPor: uuid('criado_por').references(() => membros.id),
     criadoEm: criadoEm(),
     fechadoEm: timestamp('fechado_em', { withTimezone: true }),
