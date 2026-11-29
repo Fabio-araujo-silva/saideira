@@ -1,7 +1,7 @@
 import { restoParaTodos, tocarComPincel, tornarComum, modoItem, type Porcao } from '@saideira/nucleo';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api, ErroApi } from '../../api/cliente';
 import { chaves, invalidarDinheiro, useAcaoRole, useGrupo, useRole } from '../../api/consultas';
 import type { ItemApi, Membro, RoleCompleto } from '../../api/tipos';
@@ -11,6 +11,7 @@ import { BarraFixa, Carregando, CopoAmericano, Folha } from '../../componentes/C
 import { prepararFoto } from '../../util/imagem';
 import { reais, vibrar } from '../../util/formato';
 import { Icone } from '../../componentes/Icone';
+import { ConviteRole } from './ConviteRole';
 import { Garcom } from './Garcom';
 import { ItemCartao } from './ItemCartao';
 import { ItemEditor, type CamposItem } from './ItemEditor';
@@ -36,6 +37,8 @@ export function RoleTela() {
   const [editando, setEditando] = useState<ItemApi | 'novo' | null>(null);
   const [lendo, setLendo] = useState(false);
   const [quemFoi, setQuemFoi] = useState(false);
+  const [busca, setBusca] = useSearchParams();
+  const [convidando, setConvidando] = useState(busca.get('convidar') === '1');
   const [tocado, setTocado] = useState<string | null>(null);
   const inputFoto = useRef<HTMLInputElement>(null);
 
@@ -130,6 +133,9 @@ export function RoleTela() {
         </h1>
         <button className="botao botao--icone" onClick={() => setQuemFoi(true)} aria-label="Quem foi">
           <Icone nome="galera" />
+        </button>
+        <button className="botao botao--icone" onClick={() => setConvidando(true)} aria-label="Mandar a conta pra galera">
+          <Icone nome="enviar" />
         </button>
       </header>
 
@@ -276,6 +282,17 @@ export function RoleTela() {
             aoExcluir={editando !== 'novo' ? () => void excluirItem(editando) : undefined}
           />
         )}
+      </Folha>
+
+      <Folha
+        aberta={convidando}
+        aoFechar={() => {
+          setConvidando(false);
+          if (busca.get('convidar')) setBusca({}, { replace: true });
+        }}
+        titulo="Chamar a galera pra conta"
+      >
+        {convidando && <ConviteRole slug={slug} roleId={roleId} nomeRole={r.nome} />}
       </Folha>
 
       <Folha aberta={quemFoi} aoFechar={() => setQuemFoi(false)} titulo="Quem foi">
