@@ -15,11 +15,11 @@ import { conflito } from '../erros';
 export const rotasFechamento = new Hono<Ambiente>();
 
 rotasFechamento.get('/plano', async (c) => {
-  const { db, agora } = c.get('deps');
+  const { db, agora, config } = c.get('deps');
   const grupo = c.get('grupo');
   const role = await roleDoGrupo(db, grupo.id, c.req.param('roleId')!);
   exigirAberto(role);
-  return c.json(await montarPlano(db, grupo, role, agora()));
+  return c.json(await montarPlano(db, grupo, role, agora(), config.mercadoPagoLigado));
 });
 
 const EsquemaDecisao = z.object({

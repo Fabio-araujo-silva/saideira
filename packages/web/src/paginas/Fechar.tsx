@@ -144,15 +144,17 @@ export function Fechar() {
                 );
               })}
             </div>
-            <Segmentado
-              rotulo="Como cobrar"
-              valor={p.metodoPedido}
-              aoMudar={(v) => void editar({ metodoCobranca: v })}
-              opcoes={[
-                { valor: 'mercadopago', rotulo: 'Pix QR · Mercado Pago' },
-                { valor: 'chave', rotulo: 'Chave Pix' },
-              ]}
-            />
+            {grupo.data.recursos.mercadoPago && (
+              <Segmentado
+                rotulo="Como cobrar"
+                valor={p.metodoPedido}
+                aoMudar={(v) => void editar({ metodoCobranca: v })}
+                opcoes={[
+                  { valor: 'mercadopago', rotulo: 'Pix QR · Mercado Pago' },
+                  { valor: 'chave', rotulo: 'Chave Pix' },
+                ]}
+              />
+            )}
             <p className="mini" style={{ margin: 0 }}>
               {p.metodoEfetivo === 'mercadopago'
                 ? `O Pix cai na conta do Mercado Pago de ${pagador ? primeiroNome(pagador.nome) : 'quem pagou'} e o app dá baixa sozinho.`

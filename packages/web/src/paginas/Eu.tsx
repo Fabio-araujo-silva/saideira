@@ -78,39 +78,41 @@ export function Eu() {
         <FormMembro slug={slug} membro={eu} aoTerminar={() => void cliente.invalidateQueries({ queryKey: chaves.grupo(slug) })} />
       </section>
 
-      <section className="secao">
-        <h2>Receber pelo Mercado Pago</h2>
-        <div className="quadro cartao coluna">
-          {eu.mercadoPagoConectado ? (
-            <>
-              <span className="cor-verde">Conectado. Quando você pagar a conta, o Pix de cada um cai direto na sua conta e o app dá baixa sozinho.</span>
-              <button className="botao botao--pequeno" onClick={() => void desconectar()}>
-                Desconectar
-              </button>
-            </>
-          ) : (
-            <>
-              <span className="discreto">Conecta pra mandar Pix com QR Code e saber na hora quando pagarem. Sem isso, vai sua chave Pix.</span>
-              {grupo.data.recursos.mercadoPagoOauth ? (
-                <button className="botao botao--chope" onClick={() => void conectar()}>
-                  Conectar Mercado Pago
+      {grupo.data.recursos.mercadoPago && (
+        <section className="secao">
+          <h2>Receber pelo Mercado Pago</h2>
+          <div className="quadro cartao coluna">
+            {eu.mercadoPagoConectado ? (
+              <>
+                <span className="cor-verde">Conectado. Quando você pagar a conta, o Pix de cada um cai direto na sua conta e o app dá baixa sozinho.</span>
+                <button className="botao botao--pequeno" onClick={() => void desconectar()}>
+                  Desconectar
                 </button>
-              ) : (
-                <>
-                  <label className="campo">
-                    <span>Access Token de produção (Mercado Pago → Suas integrações → Credenciais)</span>
-                    <input className="entrada" placeholder="APP_USR-…" value={token} onChange={(e) => setToken(e.target.value)} />
-                  </label>
-                  <button className="botao botao--chope" disabled={token.length < 20} onClick={() => void salvarToken()}>
-                    Salvar token
+              </>
+            ) : (
+              <>
+                <span className="discreto">Conecta pra mandar Pix com QR Code e saber na hora quando pagarem. Sem isso, vai sua chave Pix.</span>
+                {grupo.data.recursos.mercadoPagoOauth ? (
+                  <button className="botao botao--chope" onClick={() => void conectar()}>
+                    Conectar Mercado Pago
                   </button>
-                  <span className="mini">O token fica cifrado no servidor e só é usado pra criar e consultar suas cobranças.</span>
-                </>
-              )}
-            </>
-          )}
-        </div>
-      </section>
+                ) : (
+                  <>
+                    <label className="campo">
+                      <span>Access Token de produção (Mercado Pago → Suas integrações → Credenciais)</span>
+                      <input className="entrada" placeholder="APP_USR-…" value={token} onChange={(e) => setToken(e.target.value)} />
+                    </label>
+                    <button className="botao botao--chope" disabled={token.length < 20} onClick={() => void salvarToken()}>
+                      Salvar token
+                    </button>
+                    <span className="mini">O token fica cifrado no servidor e só é usado pra criar e consultar suas cobranças.</span>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        </section>
+      )}
 
 
       <button className="botao botao--perigo" onClick={() => void sair()}>

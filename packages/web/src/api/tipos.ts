@@ -37,7 +37,7 @@ export interface RespostaGrupo {
   grupo: Grupo;
   membros: Membro[];
   eu: Membro | null;
-  recursos: { leituraComanda: boolean; transcricao?: boolean; mercadoPagoOauth: boolean };
+  recursos: { leituraComanda: boolean; transcricao?: boolean; mercadoPago?: boolean; mercadoPagoOauth: boolean };
 }
 
 export interface ItemApi {

@@ -59,7 +59,7 @@ export interface PlanoFechamento {
 }
 
 /** Monta a prévia do fechamento: quem deve quanto e o que o app sugere fazer. */
-export async function montarPlano(db: Executor, grupo: Grupo, role: Role, momento: Date): Promise<PlanoFechamento> {
+export async function montarPlano(db: Executor, grupo: Grupo, role: Role, momento: Date, mercadoPagoLigado = true): Promise<PlanoFechamento> {
   const [participantes, lista, membros] = await Promise.all([participantesDoRole(db, role.id), itensDoRole(db, role.id), membrosDoGrupo(db, grupo.id, true)]);
   const porId = new Map(membros.map((m) => [m.id, m]));
   const divisao = divisaoDoRole(role, participantes, lista);
@@ -85,8 +85,9 @@ export async function montarPlano(db: Executor, grupo: Grupo, role: Role, moment
     if (!pagador) bloqueios.push({ codigo: 'sem_pagador', mensagem: 'Diga quem pagou a conta.' });
     else {
       const comMp = await membrosComMercadoPago(db, [pagador.id]);
-      metodoEfetivo = role.metodoCobranca === 'mercadopago' && comMp.has(pagador.id) ? 'mercadopago' : pagador.chavePix ? 'chave' : 'nenhum';
-      if (role.metodoCobranca === 'mercadopago' && metodoEfetivo !== 'mercadopago') {
+      const pedeMp = mercadoPagoLigado && role.metodoCobranca === 'mercadopago';
+      metodoEfetivo = pedeMp && comMp.has(pagador.id) ? 'mercadopago' : pagador.chavePix ? 'chave' : 'nenhum';
+      if (pedeMp && metodoEfetivo !== 'mercadopago') {
         avisos.push({
           codigo: 'pagador_sem_mp',
           membroId: pagador.id,
@@ -175,7 +176,7 @@ export async function fecharRole(
   const feito = await db.transaction(async (tx) => {
     const role = await roleDoGrupo(tx, p.grupo.id, p.roleId, { travar: true });
     exigirAberto(role);
-    const plano = await montarPlano(tx, p.grupo, role, momento);
+    const plano = await montarPlano(tx, p.grupo, role, momento, deps.config.mercadoPagoLigado);
     if (plano.bloqueios.length > 0) throw conflito('nao_da_para_fechar', plano.bloqueios[0]!.mensagem, plano.bloqueios);
 
     const [participantes, lista] = await Promise.all([participantesDoRole(tx, role.id), itensDoRole(tx, role.id)]);
