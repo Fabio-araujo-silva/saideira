@@ -1,7 +1,7 @@
 import { createBrowserRouter } from 'react-router';
 import { Config } from './paginas/Config';
 import { ContaConvidado } from './paginas/ContaConvidado';
-import { CriarGrupo } from './paginas/CriarGrupo';
+import { NovoRoleRapido } from './paginas/NovoRoleRapido';
 import { Enviar } from './paginas/Enviar';
 import { Eu } from './paginas/Eu';
 import { Fechar } from './paginas/Fechar';
@@ -17,7 +17,7 @@ import { Saldos } from './paginas/Saldos';
 
 export const roteador = createBrowserRouter([
   { path: '/', element: <Inicio /> },
-  { path: '/novo', element: <CriarGrupo /> },
+  { path: '/novo', element: <NovoRoleRapido /> },
   { path: '/p/:token', element: <PaginaPublica /> },
   { path: '/c/:codigo', element: <ContaConvidado /> },
   {
