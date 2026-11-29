@@ -7,6 +7,7 @@ import { exigirSessao } from './middleware/sessao';
 import { rotasAcesso } from './rotas/acesso';
 import { rotasGrupo } from './rotas/grupo';
 import { rotasComanda } from './rotas/comanda';
+import { rotasConvite } from './rotas/convite';
 import { rotasDinheiro } from './rotas/dinheiro';
 import { rotasFechamento } from './rotas/fechamento';
 import { rotasItens } from './rotas/itens';
@@ -41,6 +42,7 @@ export function criarApp(deps: Dependencias) {
 
   app.route('/', rotasAcesso);
   app.route('/', rotasPublicas);
+  app.route('/', rotasConvite as never);
   app.route('/', rotasMercadoPagoPublicas);
 
   const grupo = new Hono<Ambiente>();
