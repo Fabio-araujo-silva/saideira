@@ -34,8 +34,6 @@
   text-align: left;
   border-bottom: 2px dashed var(--giz-fraco);
   transition: background 0.2s;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 70px;
 }
 
 .item:hover {
@@ -449,14 +447,13 @@
 .item--sem-dono::before {
   content: '';
   position: absolute;
-  left: -10px;
-  top: 12px;
-  bottom: 12px;
-  width: 3px;
-  border-radius: 2px;
+  left: -12px;
+  top: 10px;
+  bottom: 10px;
+  width: 4px;
+  border-radius: 3px;
   background: var(--amarelo);
-  -webkit-mask-image: var(--falhas);
-  mask-image: var(--falhas);
+  box-shadow: 0 0 8px rgba(246, 214, 107, 0.6);
   animation: sem-dono-risca 2.4s ease-in-out infinite;
 }
 
@@ -474,14 +471,14 @@
     background: rgba(246, 214, 107, 0);
   }
   50% {
-    background: rgba(246, 214, 107, 0.07);
+    background: rgba(246, 214, 107, 0.06);
   }
 }
 
 @keyframes sem-dono-risca {
   0%,
   100% {
-    opacity: 0.35;
+    opacity: 0.25;
   }
   50% {
     opacity: 1;
