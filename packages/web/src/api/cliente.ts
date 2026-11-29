@@ -15,11 +15,15 @@ export class ErroApi extends Error {
  * Chama a API. Com `slug`, manda o token daquele grupo; se o servidor
  * disser que a sessão não vale mais, esquece o token e avisa o app.
  */
-export async function api<T>(metodo: string, caminho: string, opcoes: { slug?: string; corpo?: unknown; sinal?: AbortSignal } = {}): Promise<T> {
+export async function api<T>(
+  metodo: string,
+  caminho: string,
+  opcoes: { slug?: string; token?: string | null; corpo?: unknown; sinal?: AbortSignal } = {},
+): Promise<T> {
   const headers: Record<string, string> = {};
   if (opcoes.corpo !== undefined) headers['Content-Type'] = 'application/json';
-  const sessao = opcoes.slug ? sessoes.de(opcoes.slug) : null;
-  if (sessao) headers.Authorization = `Bearer ${sessao.token}`;
+  const token = opcoes.token ?? (opcoes.slug ? sessoes.de(opcoes.slug)?.token : null);
+  if (token) headers.Authorization = `Bearer ${token}`;
 
   let resposta: Response;
   try {

@@ -49,3 +49,31 @@ export const sessoes = {
     gravar(todas);
   },
 };
+
+/**
+ * Acessos pelo link de um rolê (/c/<codigo>): um token por rolê, separado
+ * dos grupos — quem recebeu o link não vira membro do grupo.
+ */
+const CHAVE_CONVITES = 'saideira:convites';
+
+function lerConvites(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_CONVITES) ?? '{}') as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+export const convites = {
+  token(codigo: string): string | null {
+    return lerConvites()[codigo] ?? null;
+  },
+  salvar(codigo: string, token: string) {
+    localStorage.setItem(CHAVE_CONVITES, JSON.stringify({ ...lerConvites(), [codigo]: token }));
+  },
+  remover(codigo: string) {
+    const todos = lerConvites();
+    delete todos[codigo];
+    localStorage.setItem(CHAVE_CONVITES, JSON.stringify(todos));
+  },
+};
