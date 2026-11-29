@@ -10,6 +10,7 @@ import { useAvisos } from '../../componentes/Avisos';
 import { BarraFixa, Carregando, CopoAmericano, Folha } from '../../componentes/Controles';
 import { prepararFoto } from '../../util/imagem';
 import { reais, vibrar } from '../../util/formato';
+import { Icone } from '../../componentes/Icone';
 import { Garcom } from './Garcom';
 import { ItemCartao } from './ItemCartao';
 import { ItemEditor, type CamposItem } from './ItemEditor';
@@ -116,50 +117,53 @@ export function RoleTela() {
   const totais = divisao?.partes ?? [];
   const pendente = divisao?.pendenteCentavos ?? 0;
   const semItens = itens.length === 0;
-  const lendoAgora = lendo || acao.isPending;
 
   return (
-    <main className="pagina" style={{ paddingBottom: 200 }}>
+    <main className="pagina" style={{ paddingBottom: 220 }}>
       <header className="cabecalho">
         <Link to={`/g/${slug}`} className="botao botao--icone" aria-label="Voltar">
-          ‹
+          <Icone nome="voltar" />
         </Link>
         <h1 className="letreiro">
-          <span className="sobre">{r.local ?? 'Rolê'}</span>
+          <span className="sobre">{r.local ?? 'rolê'}</span>
           {r.nome}
         </h1>
         <button className="botao botao--icone" onClick={() => setQuemFoi(true)} aria-label="Quem foi">
-          👥
+          <Icone nome="galera" />
         </button>
       </header>
 
       <input ref={inputFoto} type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => void mandarFotos(e.target.files)} />
 
-      {lendoAgora && lendo ? (
-        <div className="vidro cartao">
-          <CopoAmericano legenda="lendo a comanda… já já sai" />
-        </div>
+      {lendo ? (
+        <CopoAmericano legenda="lendo a comanda… já já sai" />
       ) : semItens ? (
-        <section className="vidro vidro--ambar cartao coluna" style={{ justifyItems: 'center', textAlign: 'center', padding: '28px 18px' }}>
-          <span style={{ fontSize: '3rem' }}>🧾</span>
-          <strong style={{ fontSize: '1.2rem' }}>Tira a foto da comanda</strong>
-          <span className="discreto">A IA lê os itens e você só diz de quem é cada um.</span>
+        <section className="coluna" style={{ justifyItems: 'center', textAlign: 'center', padding: '24px 0 8px', gap: 16 }}>
+          <Icone nome="comanda" tam={72} />
+          <h2 className="letreiro" style={{ fontSize: '1.9rem' }}>
+            Fotografa a comanda
+          </h2>
+          <p className="discreto" style={{ margin: 0, maxWidth: 320 }}>
+            A gente lê os itens e você só diz de quem é cada um.
+          </p>
           <button className="botao botao--chope botao--grande" onClick={() => inputFoto.current?.click()} disabled={!grupo.data.recursos.leituraComanda}>
-            📸 Fotografar comanda
+            <Icone nome="camera" tam={26} /> Tirar foto
           </button>
-          {!grupo.data.recursos.leituraComanda && <span className="mini">Leitura automática desligada neste servidor.</span>}
-          <button className="botao" onClick={() => setEditando('novo')}>
-            ✍️ Digitar os itens
+          {!grupo.data.recursos.leituraComanda && <span className="mini">A leitura automática está desligada neste servidor.</span>}
+          <button className="botao botao--texto" onClick={() => setEditando('novo')}>
+            <Icone nome="lapis" tam={20} /> ou digita os itens
           </button>
         </section>
       ) : null}
 
       {!semItens && (
-        <div className="pincel vidro">
-          <div className="dica">{pincel.length ? 'Agora toca nos itens que são dele(s) ✋' : 'Escolhe quem e toca nos itens · sem ninguém escolhido, toque edita'}</div>
+        <div className="pincel">
+          <div className="dica">
+            {pincel.length ? 'agora toca nos itens que são dele(s)' : 'escolhe quem e toca nos itens · sem ninguém escolhido, o toque edita'}
+          </div>
           <div className="rolar-x">
             <button className="chip chip--sem-avatar" aria-pressed={pincel[0] === TODOS} onClick={() => setPincel((p) => (p[0] === TODOS ? [] : [TODOS]))}>
-              👥 Todos
+              <Icone nome="galera" tam={22} /> todos
             </button>
             {participantes.map((id) => {
               const m = membros.get(id);
@@ -187,41 +191,52 @@ export function RoleTela() {
         </div>
       )}
 
-      {!semItens && grupo.data.recursos.leituraComanda && <Garcom slug={slug} roleId={roleId} aoAntes={salvarAgora} />}
-
       {role.data.conferencia.length > 0 && (
-        <div className="vidro cartao" style={{ borderColor: 'rgba(246,183,60,.6)' }}>
-          <strong>⚠️ Confere com a comanda</strong>
-          <ul className="mini" style={{ margin: '6px 0 0', paddingLeft: 18 }}>
-            {role.data.conferencia.map((p, i) => (
-              <li key={i}>{textoProblema(p)}</li>
-            ))}
-          </ul>
+        <div className="lousa">
+          Confere com a comanda:
+          {role.data.conferencia.map((p, i) => (
+            <div key={i} style={{ fontSize: '1rem' }}>
+              {textoProblema(p)}
+            </div>
+          ))}
         </div>
       )}
 
       {!semItens && (
-        <section className="coluna" style={{ gap: 10 }}>
+        <section style={{ display: 'grid' }}>
           {itens.map((item) => (
             <ItemCartao key={item.id} item={item} participantes={participantes} membros={membros} aoTocar={tocarItem} tocado={tocado === item.id} />
           ))}
-          <div className="linha" style={{ gap: 8 }}>
-            <button className="botao" style={{ flex: 1 }} onClick={() => setEditando('novo')}>
-              ＋ Item
+          {divisao && (
+            <div className="conta" style={{ padding: '14px 4px 0' }}>
+              {divisao.servicoTotalCentavos > 0 && (
+                <div className="conta__linha discreto">
+                  <span>serviço ({r.configDivisao.servico.modo === 'igual' ? 'igual' : 'proporcional'})</span>
+                  <span className="conta__pontos" />
+                  <span className="dinheiro">{reais(divisao.servicoTotalCentavos)}</span>
+                </div>
+              )}
+              <div className="conta__linha conta__total">
+                <span>total</span>
+                <span className="conta__pontos" />
+                <span className="dinheiro">{reais(divisao.totalContaCentavos)}</span>
+              </div>
+            </div>
+          )}
+          <div className="linha" style={{ gap: 4, justifyContent: 'center', paddingTop: 10, flexWrap: 'wrap' }}>
+            <button className="botao botao--texto" onClick={() => setEditando('novo')}>
+              <Icone nome="mais" tam={20} /> item
             </button>
             {grupo.data.recursos.leituraComanda && (
-              <button className="botao" style={{ flex: 1 }} onClick={() => inputFoto.current?.click()}>
-                📸 Mais uma foto
+              <button className="botao botao--texto" onClick={() => inputFoto.current?.click()}>
+                <Icone nome="camera" tam={20} /> mais uma foto
               </button>
             )}
           </div>
-          {divisao && divisao.servicoTotalCentavos > 0 && (
-            <p className="mini" style={{ textAlign: 'center', margin: 0 }}>
-              Serviço {reais(divisao.servicoTotalCentavos)} ({r.configDivisao.servico.modo === 'igual' ? 'igual pra todos' : 'proporcional ao consumo'}) · Conta {reais(divisao.totalContaCentavos)}
-            </p>
-          )}
         </section>
       )}
+
+      {!semItens && grupo.data.recursos.leituraComanda && <Garcom slug={slug} roleId={roleId} aoAntes={salvarAgora} />}
 
       {!semItens && (
         <BarraFixa>
@@ -231,27 +246,22 @@ export function RoleTela() {
               if (!m) return null;
               return (
                 <div key={p.membroId} className="total-pessoa">
-                  <Avatar membro={m} tam={26} />
+                  <Avatar membro={m} tam={28} />
                   <span>{m.nome.split(' ')[0]}</span>
                   <strong className="dinheiro">{reais(p.totalCentavos)}</strong>
                 </div>
               );
             })}
           </div>
-          <div className="linha" style={{ gap: 8 }}>
-            {pendente > 0 ? (
-              <>
-                <button className="botao" style={{ flex: 1 }} onClick={restoComum}>
-                  Resto é comum
-                </button>
-                <span className="etiqueta etiqueta--alerta dinheiro">{reais(pendente)} sem dono</span>
-              </>
-            ) : (
-              <button className="botao botao--chope" style={{ flex: 1 }} onClick={() => void irFechar()} disabled={salvando}>
-                Fechar a conta →
-              </button>
-            )}
-          </div>
+          {pendente > 0 ? (
+            <button className="botao botao--grande" onClick={restoComum}>
+              o resto é de todo mundo <span className="cor-amarelo dinheiro">({reais(pendente)})</span>
+            </button>
+          ) : (
+            <button className="botao botao--chope botao--grande" onClick={() => void irFechar()} disabled={salvando}>
+              Fechar a conta <Icone nome="seguir" />
+            </button>
+          )}
         </BarraFixa>
       )}
 
@@ -339,7 +349,7 @@ function QuemFoi({
       </div>
       <p className="mini">Tirar alguém do rolê não tira do grupo. Os itens que eram só dele voltam a ficar sem dono.</p>
       <Link to={`/g/${slug}/galera`} className="botao">
-        ＋ Cadastrar alguém novo
+        <Icone nome="mais" /> Cadastrar alguém novo
       </Link>
       <button
         className="botao botao--perigo"
@@ -374,42 +384,42 @@ function RoleEncerrado({ slug, dados, membros }: { slug: string; dados: RoleComp
     <main className="pagina">
       <header className="cabecalho">
         <Link to={`/g/${slug}/roles`} className="botao botao--icone" aria-label="Voltar">
-          ‹
+          <Icone nome="voltar" />
         </Link>
         <h1 className="letreiro">
           <span className="sobre">{r.status === 'fechado' ? 'Conta fechada' : 'Cancelado'}</span>
           {r.nome}
         </h1>
       </header>
-      <section className="vidro cartao coluna">
-        <div className="linha linha--entre">
-          <span className="discreto">Total da conta</span>
-          <strong className="dinheiro letreiro" style={{ fontSize: '1.4rem' }}>
-            {reais(dados.divisao.totalContaCentavos)}
-          </strong>
-        </div>
-        <div className="separador" />
+      <section className="conta">
         {dados.divisao.partes.map((p) => {
           const m = membros.get(p.membroId);
           return (
-            <div key={p.membroId} className="linha linha--entre">
+            <div key={p.membroId} className="conta__linha">
               <span className="linha" style={{ gap: 8 }}>
                 {m && <Avatar membro={m} tam={28} />}
                 {m?.nome}
                 {r.pagadorId === p.membroId && r.modoPagamento === 'um_paga' && <span className="etiqueta etiqueta--ok">pagou</span>}
               </span>
-              <strong className="dinheiro">{reais(p.totalCentavos)}</strong>
+              <span className="conta__pontos" />
+              <span className="dinheiro">{reais(p.totalCentavos)}</span>
             </div>
           );
         })}
+        <div className="separador" style={{ margin: '6px 0' }} />
+        <div className="conta__linha conta__total">
+          <span>total</span>
+          <span className="conta__pontos" />
+          <span className="dinheiro">{reais(dados.divisao.totalContaCentavos)}</span>
+        </div>
       </section>
       {r.status === 'fechado' && (
         <>
-          <Link to={`/g/${slug}/r/${r.id}/enviar`} className="botao botao--zap botao--grande" style={{ textDecoration: 'none' }}>
-            Ver mensagens do zap
+          <Link to={`/g/${slug}/r/${r.id}/enviar`} className="botao botao--zap botao--grande">
+            <Icone nome="zap" /> Mensagens do zap
           </Link>
-          <button className="botao" onClick={() => void reabrir()}>
-            Reabrir pra corrigir
+          <button className="botao botao--texto" onClick={() => void reabrir()}>
+            reabrir pra corrigir
           </button>
         </>
       )}

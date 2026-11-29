@@ -4,6 +4,7 @@ import { api } from '../../api/cliente';
 import { chaves } from '../../api/consultas';
 import type { RoleCompleto } from '../../api/tipos';
 import { useAvisos } from '../../componentes/Avisos';
+import { Icone } from '../../componentes/Icone';
 import { useDitado } from '../../util/voz';
 
 /**
@@ -74,10 +75,8 @@ export function Garcom({ slug, roleId, aoAntes }: { slug: string; roleId: string
   });
 
   return (
-    <section className="lousa garcom">
-      <div className="linha linha--entre">
-        <span className="giz">🧑‍🍳 Fala pro garçom quem pediu o quê</span>
-      </div>
+    <section className="garcom">
+      <span className="discreto">Ou fala quem pediu o quê:</span>
       <div className="linha" style={{ gap: 8 }}>
         <input
           className="entrada"
@@ -95,22 +94,20 @@ export function Garcom({ slug, roleId, aoAntes }: { slug: string; roleId: string
             onClick={() => (ditado.ouvindo ? ditado.parar() : ditado.comecar())}
             disabled={pensando}
           >
-            🎙️
+            <Icone nome="microfone" />
           </button>
         )}
         <button className="botao botao--icone" aria-label="Mandar" onClick={() => void mandar(texto)} disabled={pensando || !texto.trim()}>
-          ➤
+          <Icone nome="enviar" />
         </button>
       </div>
-      {duvidas.length > 0 && (
-        <div className="giz" style={{ fontSize: '1.1rem', color: '#ffd98a' }}>
-          {duvidas.map((d, i) => (
-            <div key={i}>🤔 {d}</div>
-          ))}
-        </div>
-      )}
-      <button className="botao botao--pequeno" onClick={() => void sugerir()} disabled={pensando} style={{ justifySelf: 'start' }}>
-        {pensando ? 'Pensando…' : '💡 Adivinha pelo histórico'}
+      {duvidas.map((d, i) => (
+        <p key={i} className="lousa" style={{ margin: 0 }}>
+          {d}
+        </p>
+      ))}
+      <button className="botao botao--texto" onClick={() => void sugerir()} disabled={pensando} style={{ justifySelf: 'start' }}>
+        <Icone nome="lampada" tam={20} /> {pensando ? 'pensando…' : 'chutar pelo histórico da galera'}
       </button>
     </section>
   );

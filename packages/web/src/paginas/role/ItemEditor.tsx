@@ -4,6 +4,7 @@ import type { ItemApi, Membro } from '../../api/tipos';
 import { Avatar } from '../../componentes/Avatar';
 import { CampoDinheiro, Segmentado } from '../../componentes/Controles';
 import { reais } from '../../util/formato';
+import { Icone } from '../../componentes/Icone';
 
 export interface CamposItem {
   descricao: string;
@@ -89,7 +90,7 @@ export function ItemEditor({
         <strong>De quem é</strong>
         <span className="linha" style={{ gap: 6 }}>
           <button className="botao botao--pequeno" onClick={() => setPorcoes(tornarComum({ quantidade }))}>
-            👥 Todo mundo
+            <Icone nome="galera" tam={20} /> Todo mundo
           </button>
           <button className="botao botao--pequeno" onClick={() => setPorcoes([])}>
             Limpar
@@ -130,7 +131,7 @@ export function ItemEditor({
       )}
 
       {livres > 0 && (
-        <div className="vidro vidro--fino cartao coluna" style={{ gap: 10 }}>
+        <div className="quadro cartao coluna" style={{ gap: 10 }}>
           <span style={{ fontWeight: 600 }}>
             Dividir o que sobrou ({livres.toLocaleString('pt-BR')}) entre:
           </span>
