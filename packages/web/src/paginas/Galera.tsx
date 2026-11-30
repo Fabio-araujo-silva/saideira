@@ -6,6 +6,7 @@ import { chaves, useGrupo } from '../api/consultas';
 import type { Membro } from '../api/tipos';
 import { Avatar } from '../componentes/Avatar';
 import { useAvisos } from '../componentes/Avisos';
+import { BotaoContatos } from '../componentes/Contatos';
 import { Carregando, Folha } from '../componentes/Controles';
 import { Icone } from '../componentes/Icone';
 import { copiarTexto } from '../util/copiar';
@@ -140,6 +141,12 @@ export function FormMembro({ slug, membro, aoTerminar }: { slug: string; membro:
         <span>WhatsApp</span>
         <input className="entrada" inputMode="tel" placeholder="(16) 99123-4567" value={telefone} onChange={(e) => setTelefone(e.target.value)} />
       </label>
+      <BotaoContatos
+        aoEscolher={(c) => {
+          setTelefone(c.telefone);
+          if (c.nome && !nome.trim()) setNome(c.nome);
+        }}
+      />
       <label className="campo">
         <span>Chave Pix (pra quando ele pagar a conta)</span>
         <input className="entrada" placeholder="CPF, celular, e-mail ou aleatória" value={chavePix} onChange={(e) => setChavePix(e.target.value)} />
