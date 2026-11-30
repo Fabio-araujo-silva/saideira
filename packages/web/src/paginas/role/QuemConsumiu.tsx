@@ -57,6 +57,9 @@ export function QuemConsumiu({
     <div className="coluna" style={{ gap: 18 }}>
       <div className="linha linha--entre" style={{ alignItems: 'baseline' }}>
         <span style={{ fontSize: '1.25rem' }}>
+          <span className="item__emoji" aria-hidden="true">
+            {item.emoji}
+          </span>
           {item.quantidade !== 1 && <span className="cor-amarelo">{item.quantidade.toLocaleString('pt-BR')}× </span>}
           {item.descricao}
         </span>

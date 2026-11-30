@@ -15,7 +15,7 @@ interface Conta {
   grupo: string;
   role: { nome: string; local: string | null; data: string; status: 'aberto' | 'fechado' | 'cancelado'; versao: number; podeMarcar: boolean };
   pessoas: { id: string; nome: string; cor: number; emoji: string | null }[];
-  itens: Pick<ItemApi, 'id' | 'descricao' | 'quantidade' | 'totalCentavos' | 'tipo' | 'porcoes'>[];
+  itens: Pick<ItemApi, 'id' | 'descricao' | 'emoji' | 'quantidade' | 'totalCentavos' | 'tipo' | 'porcoes'>[];
   divisao: DivisaoApi;
   eu: string | null;
   admin: boolean;

@@ -43,6 +43,8 @@ export interface RespostaGrupo {
 export interface ItemApi {
   id: string;
   descricao: string;
+  /** Emoji escolhido pela IA ou pelo nome do item. */
+  emoji: string;
   quantidade: number;
   valorUnitarioCentavos: number | null;
   totalCentavos: number;

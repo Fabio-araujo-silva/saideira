@@ -49,6 +49,16 @@
   line-height: 1.2;
 }
 
+/* o emoji do item, à esquerda do nome (escolhido pela IA) */
+.item__emoji {
+  display: inline-block;
+  width: 1.5em;
+  margin-right: 4px;
+  text-align: center;
+  font-size: 1.1em;
+  line-height: 1;
+}
+
 .item__qtd {
   color: var(--amarelo);
   margin-right: 6px;

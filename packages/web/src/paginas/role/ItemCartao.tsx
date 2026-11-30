@@ -62,6 +62,9 @@ export const ItemCartao = memo(function ItemCartao({
   return (
     <button className={classes.join(' ')} onClick={() => aoTocar(item)}>
       <span className="item__nome">
+        <span className="item__emoji" aria-hidden="true">
+          {item.emoji}
+        </span>
         {item.quantidade !== 1 && <span className="item__qtd">{num(item.quantidade)}×</span>}
         {item.descricao}
         {item.tipo === 'couvert' && <span className="mini"> (couvert)</span>}
