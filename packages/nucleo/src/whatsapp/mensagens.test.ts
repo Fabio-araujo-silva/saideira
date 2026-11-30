@@ -103,6 +103,8 @@ describe('outras mensagens', () => {
     });
     const linhas = m.split('\n').filter((l) => l.startsWith('•'));
     expect(linhas).toEqual(['• Fabio: R$ 50,00 (pagou)', '• Ana: R$ 30,00', '• Bia: R$ 20,00']);
+    expect(m).not.toContain('privado');
+    expect(m.endsWith('Saúde! 🍻')).toBe(true);
   });
 });
 

@@ -161,7 +161,7 @@ export function resumoParaGrupo(d: {
   for (const p of [...d.partes].sort((a, b) => b.totalCentavos - a.totalCentavos)) {
     linhas.push(`• ${p.nome}: ${formatarReais(p.totalCentavos)}${p.situacao ? ` (${p.situacao})` : ''}`);
   }
-  linhas.push('', 'Cada um recebe o seu no privado. Saúde! 🍻');
+  linhas.push('', 'Saúde! 🍻');
   return linhas.join('\n');
 }
 
