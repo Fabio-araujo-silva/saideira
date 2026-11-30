@@ -29,3 +29,4 @@ export * from './whatsapp/mensagens';
 // Sugestões e conferência
 export * from './sugestoes/participantes';
 export * from './comanda/conferir';
+export * from './comanda/emoji';
