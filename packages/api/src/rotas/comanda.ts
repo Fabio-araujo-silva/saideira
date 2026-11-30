@@ -10,6 +10,7 @@ import { itensDoRole, membrosDoGrupo, participantesDoRole, roleDoGrupo } from '.
 import { exigirAberto, roleCompleto, tocarRole } from '../dominio/roles';
 import { ErroApi, naoEncontrado } from '../erros';
 import type { AtribuicaoIa, HistoricoConsumo, ImagemComanda, ItemParaIa, PessoaParaIa } from '../servicos/ia';
+import { pedidosDoRole } from './pedido';
 
 /** Comanda e IA. Montadas em /api/grupos/:slug/roles/:roleId. */
 export const rotasComanda = new Hono<Ambiente>();
@@ -226,10 +227,12 @@ rotasComanda.post('/ia/sugerir', async (c) => {
     grupo.id,
     ctx.pessoas.map((p) => p.id),
   );
-  if (historico.every((h) => h.itens.length === 0)) {
+  // O que cada um pediu no app hoje (rodadas do pedido) é pista fraca: a comanda manda.
+  const pedidos = await pedidosDoRole(db, role.id);
+  if (historico.every((h) => h.itens.length === 0) && pedidos.length === 0) {
     return c.json({ ...(await roleCompleto(db, role)), ia: { atribuicoes: [], duvidas: [], semHistorico: true } });
   }
-  const resultado = await ia.sugerirAtribuicao({ itens: semDono, pessoas: ctx.pessoas, historico });
+  const resultado = await ia.sugerirAtribuicao({ itens: semDono, pessoas: ctx.pessoas, historico, pedidos });
   const confiaveis = resultado.atribuicoes.filter((a) => a.confianca !== 'baixa');
   await db.transaction(async (tx) => {
     await aplicarAtribuicoes(
