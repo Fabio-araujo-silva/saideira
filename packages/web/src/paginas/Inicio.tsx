@@ -78,6 +78,9 @@ export function Inicio() {
               <Icone nome="seguir" tam={22} />
             </Link>
           ))}
+          <Link to="/novo" className="botao botao--texto" style={{ justifySelf: 'start' }}>
+            <Icone nome="mais" tam={20} /> criar outro grupo
+          </Link>
         </section>
       )}
 

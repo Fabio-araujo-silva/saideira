@@ -102,6 +102,15 @@ export function GrupoInicio() {
           </p>
         )}
       </section>
+
+      <Link
+        to="/"
+        className="botao botao--texto"
+        style={{ justifySelf: 'center' }}
+        onClick={() => sessionStorage.setItem('saideira:ficou-no-inicio', '1')}
+      >
+        seus grupos · criar outro
+      </Link>
     </main>
   );
 }
