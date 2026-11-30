@@ -15,7 +15,7 @@ import { lerCorpo, membroObrigatorio, type Ambiente, type Ctx } from '../ambient
 import type { Executor } from '../db/cliente';
 import { cardapios, rodadas } from '../db/schema';
 import { participantesDoRole, roleDoGrupo } from '../dominio/carregar';
-import { exigirAberto, tocarRole } from '../dominio/roles';
+import { exigirAberto, exigirAdminDoRole, tocarRole } from '../dominio/roles';
 import { ErroApi, invalido, naoEncontrado } from '../erros';
 import type { ImagemComanda } from '../servicos/ia';
 
@@ -162,6 +162,7 @@ rotasPedido.post('/pedido/cardapio/voz', async (c) => {
   const ia = iaObrigatoria(c.get('deps').ia);
   const role = await contexto(c);
   exigirAberto(role);
+  exigirAdminDoRole(role, membroObrigatorio(c).id);
   const { texto } = await lerCorpo(c, z.object({ texto: z.string().trim().min(2).max(2000) }));
   const atual = (await cardapioDo(db, role.id)) ?? [];
   const edicao = await ia.editarCardapio({ texto, itens: atual });

@@ -10,7 +10,7 @@ import {
 import { desc, eq, sql } from 'drizzle-orm';
 import type { Executor } from '../db/cliente';
 import { comandas, roles, type ConfigGrupo } from '../db/schema';
-import { conflito } from '../erros';
+import { conflito, ErroApi } from '../erros';
 import { entradaDivisao, itensDoRole, participantesDoRole, type Item, type Participante, type Role } from './carregar';
 
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -36,6 +36,20 @@ export function configDivisaoInicial(config: ConfigGrupo): ConfigDivisao {
 export function exigirAberto(role: Role) {
   if (role.status !== 'aberto') {
     throw conflito('role_fechado', role.status === 'fechado' ? 'Esse rolê já foi fechado. Reabra para mexer.' : 'Esse rolê foi cancelado.');
+  }
+}
+
+/**
+ * Áudio e sugestão da IA são do admin do rolê (quem criou). Os outros
+ * marcam tocando nos itens. Rolê antigo sem criador: liberado.
+ */
+export function ehAdminDoRole(role: Role, membroId: string | null | undefined): boolean {
+  return !role.criadoPor || role.criadoPor === membroId;
+}
+
+export function exigirAdminDoRole(role: Role, membroId: string) {
+  if (!ehAdminDoRole(role, membroId)) {
+    throw new ErroApi(403, 'so_admin_do_role', 'Só quem criou o rolê usa o áudio e a sugestão. Toca nos itens pra marcar o seu.');
   }
 }
 

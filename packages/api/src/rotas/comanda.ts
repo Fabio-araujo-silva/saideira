@@ -7,7 +7,7 @@ import type { Executor } from '../db/cliente';
 import { comandas, itens, roles } from '../db/schema';
 import { registrarAtividade } from '../dominio/atividades';
 import { itensDoRole, membrosDoGrupo, participantesDoRole, roleDoGrupo } from '../dominio/carregar';
-import { exigirAberto, roleCompleto, tocarRole } from '../dominio/roles';
+import { exigirAberto, exigirAdminDoRole, roleCompleto, tocarRole } from '../dominio/roles';
 import { ErroApi, naoEncontrado } from '../erros';
 import type { AtribuicaoIa, HistoricoConsumo, ImagemComanda, ItemParaIa, PessoaParaIa } from '../servicos/ia';
 import { pedidosDoRole } from './pedido';
@@ -160,9 +160,10 @@ rotasComanda.post('/ia/transcrever', async (c) => {
   const { db, transcricao } = c.get('deps');
   if (!transcricao) throw new ErroApi(503, 'transcricao_desligada', 'A transcrição está desligada neste servidor.');
   const grupo = c.get('grupo');
-  membroObrigatorio(c);
+  const eu = membroObrigatorio(c);
   const role = await roleDoGrupo(db, grupo.id, c.req.param('roleId')!);
   exigirAberto(role);
+  exigirAdminDoRole(role, eu.id);
   const { base64, tipoMidia } = await lerCorpo(
     c,
     z.object({ base64: z.string().min(100).max(8_000_000), tipoMidia: z.string().regex(TIPOS_AUDIO, 'Formato de áudio não suportado.') }),
@@ -179,6 +180,7 @@ rotasComanda.post('/ia/atribuir', async (c) => {
   const eu = membroObrigatorio(c);
   const role = await roleDoGrupo(db, grupo.id, c.req.param('roleId')!);
   exigirAberto(role);
+  exigirAdminDoRole(role, eu.id);
   const { texto, aplicar } = await lerCorpo(c, z.object({ texto: z.string().trim().min(2).max(1000), aplicar: z.boolean().default(true) }));
   const ctx = await contextoIa(db, grupo.id, role.id, eu.id);
   if (ctx.lista.length === 0) throw new ErroApi(400, 'sem_itens', 'Primeiro tira a foto da comanda ou digita os itens.');
@@ -218,6 +220,7 @@ rotasComanda.post('/ia/sugerir', async (c) => {
   const eu = membroObrigatorio(c);
   const role = await roleDoGrupo(db, grupo.id, c.req.param('roleId')!);
   exigirAberto(role);
+  exigirAdminDoRole(role, eu.id);
   const ctx = await contextoIa(db, grupo.id, role.id, eu.id);
   const semDono = ctx.itensIa.filter((i) => i.porcoes.length === 0);
   if (semDono.length === 0) return c.json({ ...(await roleCompleto(db, role)), ia: { atribuicoes: [], duvidas: [] } });
