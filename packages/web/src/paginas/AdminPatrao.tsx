@@ -17,11 +17,12 @@ interface Numero {
 
 const CHAVE = 'saideira:admin';
 
-/** Os modelos de public/demo-comanda.html (?modelo=…). */
+/** As comandas de public/demo-comanda.html (?modelo=…) e o cardápio de public/demo-cardapio.html. */
 const COMANDAS_DE_TESTE = [
-  { id: 'termica', nome: 'Cupom térmico', dica: 'Cupom de caixa: couvert sem serviço, às vezes desconto.' },
-  { id: 'manuscrita', nome: 'Bloquinho do garçom', dica: 'À mão: chopp em palitinho, abreviação, item riscado.' },
-  { id: 'extrato', nome: 'Extrato do sistema', dica: 'Item lançado várias vezes, taxa opcional, pagamento parcial.' },
+  { id: 'termica', href: '/demo-comanda.html?modelo=termica', nome: 'Cupom térmico', dica: 'Cupom de caixa: couvert sem serviço, às vezes desconto.' },
+  { id: 'manuscrita', href: '/demo-comanda.html?modelo=manuscrita', nome: 'Bloquinho do garçom', dica: 'À mão: chopp em palitinho, abreviação, item riscado.' },
+  { id: 'extrato', href: '/demo-comanda.html?modelo=extrato', nome: 'Extrato do sistema', dica: 'Item lançado várias vezes, taxa opcional, pagamento parcial.' },
+  { id: 'rodizio', href: '/demo-cardapio.html', nome: 'Cardápio de rodízio de esfihas', dica: 'Pro pedido da mesa: rodízio sem preço, bebidas e sobremesas à parte.' },
 ];
 
 /** /administracaopatrao — quem pode usar a Saideira (allowlist do beta fechado). */
@@ -143,7 +144,7 @@ export function AdminPatrao() {
         </p>
       </section>
       <section className="secao">
-        <h2>Comandas de teste</h2>
+        <h2>Comandas e cardápio de teste</h2>
         <p className="mini" style={{ marginTop: 0 }}>
           Contas de bar inventadas para testar a leitura da foto. Cada uma abre numa aba nova, com gabarito embaixo.
         </p>
@@ -154,7 +155,7 @@ export function AdminPatrao() {
                 <strong>{m.nome}</strong>
                 <div className="mini">{m.dica}</div>
               </div>
-              <a className="botao botao--pequeno" href={`/demo-comanda.html?modelo=${m.id}`} target="_blank" rel="noopener">
+              <a className="botao botao--pequeno" href={m.href} target="_blank" rel="noopener">
                 Abrir
               </a>
             </article>

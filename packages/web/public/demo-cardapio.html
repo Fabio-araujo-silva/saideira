@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cardápio de rodízio de teste · Saideira</title>
+    <style>
+      @font-face {
+        font-family: 'Patrick Hand';
+        src: url('/fontes/patrick-hand.woff2') format('woff2');
+        font-display: swap;
+      }
+      :root {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: #1e2a24;
+        color: #f3efe4;
+        font-family: 'Patrick Hand', 'Segoe Print', 'Comic Sans MS', cursive;
+        display: grid;
+        justify-items: center;
+        gap: 18px;
+        padding: 24px 16px 40px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.6rem;
+        font-weight: 400;
+      }
+      p {
+        margin: 0;
+        max-width: 560px;
+        text-align: center;
+        color: rgba(243, 239, 228, 0.72);
+        font-size: 1.05rem;
+      }
+      .botoes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+      }
+      button,
+      a.botao {
+        font: inherit;
+        font-size: 1.1rem;
+        min-height: 46px;
+        padding: 0 18px;
+        border-radius: 14px 4px 12px 5px;
+        border: 2px solid rgba(243, 239, 228, 0.55);
+        background: none;
+        color: #f3efe4;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+      }
+      button.principal {
+        background: #f6d66b;
+        border-color: #f6d66b;
+        color: #17211c;
+      }
+      label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 1.05rem;
+      }
+      canvas {
+        max-width: 100%;
+        height: auto;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      }
+      .gabarito {
+        width: min(100%, 560px);
+        font-size: 1rem;
+        color: rgba(243, 239, 228, 0.72);
+      }
+      .gabarito summary {
+        cursor: pointer;
+        color: #f6d66b;
+      }
+      .gabarito pre {
+        white-space: pre-wrap;
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Cardápio de rodízio de teste</h1>
+    <p>Rodízio de esfihas, com a parte do rodízio sem preço e bebidas e sobremesas cobradas à parte. Tudo inventado. Use em "Pedido da mesa" → "Tirar foto do cardápio".</p>
+
+    <div class="botoes">
+      <button class="principal" id="novo">Outro cardápio</button>
+      <a class="botao" id="baixar" download="cardapio-rodizio.jpg">Baixar imagem</a>
+    </div>
+    <div class="botoes">
+      <label><input type="checkbox" id="foto" checked /> cara de foto (torta, sombra)</label>
+      <label><input type="checkbox" id="dificil" /> modo difícil (reflexo, desbotado)</label>
+    </div>
+
+    <canvas id="tela" width="1000" height="1400" aria-label="Cardápio fictício de rodízio de esfihas"></canvas>
+
+    <details class="gabarito">
+      <summary>Gabarito (o que a IA deveria ler)</summary>
+      <pre id="resposta"></pre>
+    </details>
+
+    <script>
+      // Tudo fictício: nome da casa, itens e preços inventados para testar a leitura.
+      const CASAS = ['ESFIHARIA BAB EL SHARQ', 'CASA DA ESFIHA ALADIM', 'ESFIHAS DO CEDRO', 'RODÍZIO SAHARA'];
+      const RODIZIO = {
+        'Esfihas abertas': ['Carne', 'Queijo', 'Calabresa', 'Frango com catupiry', 'Escarola', 'Palmito', 'Atum', 'Bacon com queijo', 'Carne com queijo', 'Quatro queijos', 'Marguerita', 'Brócolis com bacon'],
+        'Esfihas fechadas': ['Carne', 'Frango', 'Queijo', 'Espinafre com ricota'],
+        'Kibes e salgados': ['Kibe frito', 'Kibe com queijo', 'Bolinha de queijo', 'Coxinha de frango', 'Batata frita (porção pequena)'],
+        'Esfihas doces': ['Chocolate', 'Chocolate branco', 'Prestígio', 'Romeu e Julieta', 'Banana com canela', 'Doce de leite'],
+      };
+      const A_PARTE = {
+        Bebidas: [
+          ['Refrigerante lata', 700],
+          ['Refrigerante 2 L', 1590],
+          ['Suco natural 500 ml', 1190],
+          ['Limonada suíça', 1290],
+          ['Água sem gás', 450],
+          ['Água com gás', 500],
+          ['Chá gelado', 790],
+        ],
+        Sobremesas: [
+          ['Pudim', 990],
+          ['Sorvete 2 bolas', 1290],
+          ['Mousse de maracujá', 890],
+          ['Petit gâteau', 1890],
+        ],
+      };
+
+      const tela = document.getElementById('tela');
+      const ctx = tela.getContext('2d');
+      const reais = (c) => (c / 100).toFixed(2).replace('.', ',');
+      const sortear = (n) => Math.floor(Math.random() * n);
+      const embaralhar = (l) => l.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+      const pegar = (l, min) => embaralhar(l).slice(0, Math.max(min, l.length - sortear(3)));
+
+      function gerar() {
+        const precoRodizio = [5490, 5990, 6490, 6990][sortear(4)];
+        const crianca = Math.round(precoRodizio / 2 / 10) * 10;
+        return {
+          casa: CASAS[sortear(CASAS.length)],
+          precoRodizio,
+          crianca,
+          rodizio: Object.entries(RODIZIO).map(([secao, itens]) => [secao, pegar(itens, 3)]),
+          aParte: Object.entries(A_PARTE).map(([secao, itens]) => [secao, pegar(itens, 3).map(([n, p]) => [n, p + [0, 0, 50, 100][sortear(4)]])]),
+        };
+      }
+
+      function desenhar(c) {
+        const foto = document.getElementById('foto').checked;
+        const dificil = document.getElementById('dificil').checked;
+        const W = 1000;
+        const x0 = 70;
+        const larg = W - 140;
+        const linhas = c.rodizio.reduce((s, [, i]) => s + Math.ceil(i.length / 2) + 1.4, 0) + c.aParte.reduce((s, [, i]) => s + i.length + 1.4, 0);
+        const altura = 360 + linhas * 40 + 120;
+        const H = altura + 120;
+        tela.width = W;
+        tela.height = H;
+
+        ctx.save();
+        ctx.fillStyle = foto ? '#5b4f43' : '#cfc8b8';
+        ctx.fillRect(0, 0, W, H);
+        if (foto) {
+          ctx.translate(W / 2, H / 2);
+          ctx.rotate((sortear(2) ? -1 : 1) * (0.012 + Math.random() * 0.02));
+          ctx.translate(-W / 2, -H / 2);
+          ctx.shadowColor = 'rgba(0,0,0,.45)';
+          ctx.shadowBlur = 26;
+          ctx.shadowOffsetY = 12;
+        }
+        // papel plastificado do cardápio
+        ctx.fillStyle = '#fffaf0';
+        ctx.fillRect(x0 - 30, 40, larg + 60, altura);
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+
+        const vermelho = dificil ? 'rgba(170,30,30,.6)' : '#b3191f';
+        const tinta = dificil ? 'rgba(30,30,30,.6)' : '#1c1c1c';
+        const amarelo = '#f6c23e';
+
+        // faixa do topo
+        ctx.fillStyle = vermelho;
+        ctx.fillRect(x0 - 30, 40, larg + 60, 150);
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'bold 50px Arial, sans-serif';
+        ctx.fillText(c.casa, W / 2, 100);
+        ctx.fillStyle = amarelo;
+        ctx.font = 'bold 30px Arial, sans-serif';
+        ctx.fillText('RODÍZIO DE ESFIHAS', W / 2, 152);
+
+        // preço do rodízio
+        let y = 235;
+        ctx.fillStyle = tinta;
+        ctx.font = 'bold 34px Arial, sans-serif';
+        ctx.fillText(`Rodízio R$ ${reais(c.precoRodizio)} por pessoa`, W / 2, y);
+        y += 40;
+        ctx.font = '22px Arial, sans-serif';
+        ctx.fillText(`Criança de 5 a 10 anos R$ ${reais(c.crianca)} · bebidas e sobremesas à parte`, W / 2, y);
+        y += 30;
+        ctx.font = 'italic 20px Arial, sans-serif';
+        ctx.fillText('Peça à vontade por rodada. Não é permitido levar para viagem.', W / 2, y);
+        y += 40;
+
+        const secao = (nome) => {
+          ctx.fillStyle = vermelho;
+          ctx.fillRect(x0, y, larg, 40);
+          ctx.fillStyle = '#fff';
+          ctx.textAlign = 'left';
+          ctx.font = 'bold 26px Arial, sans-serif';
+          ctx.fillText(nome.toUpperCase(), x0 + 14, y + 21);
+          y += 56;
+        };
+
+        // rodízio: duas colunas, sem preço
+        for (const [nome, itens] of c.rodizio) {
+          secao(nome);
+          ctx.fillStyle = tinta;
+          ctx.font = '25px Arial, sans-serif';
+          itens.forEach((item, i) => {
+            const col = i % 2;
+            const lin = Math.floor(i / 2);
+            ctx.textAlign = 'left';
+            ctx.fillText(`• ${item}`, x0 + 18 + col * (larg / 2), y + lin * 40);
+          });
+          y += Math.ceil(itens.length / 2) * 40 + 10;
+        }
+
+        // à parte: com preço
+        for (const [nome, itens] of c.aParte) {
+          secao(`${nome} (à parte)`);
+          ctx.font = '25px Arial, sans-serif';
+          for (const [item, preco] of itens) {
+            ctx.fillStyle = tinta;
+            ctx.textAlign = 'left';
+            ctx.fillText(item, x0 + 18, y);
+            ctx.textAlign = 'right';
+            ctx.fillText(`R$ ${reais(preco)}`, x0 + larg - 14, y);
+            // pontilhado
+            ctx.save();
+            ctx.strokeStyle = 'rgba(0,0,0,.25)';
+            ctx.setLineDash([3, 6]);
+            ctx.beginPath();
+            ctx.moveTo(x0 + 30 + ctx.measureText(item).width + 12, y + 6);
+            ctx.lineTo(x0 + larg - 150, y + 6);
+            ctx.stroke();
+            ctx.restore();
+            y += 40;
+          }
+          y += 10;
+        }
+
+        if (dificil) {
+          // reflexo de luz no plástico e manchas
+          const g = ctx.createLinearGradient(0, 200, W, 700);
+          g.addColorStop(0.35, 'rgba(255,255,255,0)');
+          g.addColorStop(0.5, 'rgba(255,255,255,.55)');
+          g.addColorStop(0.65, 'rgba(255,255,255,0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(x0 - 30, 40, larg + 60, altura);
+          for (let i = 0; i < 3; i++) {
+            const m = ctx.createRadialGradient(x0 + Math.random() * larg, 60 + Math.random() * altura, 5, x0 + Math.random() * larg, 60 + Math.random() * altura, 140);
+            m.addColorStop(0, 'rgba(160,120,60,.18)');
+            m.addColorStop(1, 'rgba(160,120,60,0)');
+            ctx.fillStyle = m;
+            ctx.fillRect(x0 - 30, 40, larg + 60, altura);
+          }
+        }
+        ctx.restore();
+
+        if (foto) {
+          const img = ctx.getImageData(0, 0, W, H);
+          for (let i = 0; i < img.data.length; i += 4) {
+            const n = (Math.random() - 0.5) * (dificil ? 30 : 12);
+            img.data[i] += n;
+            img.data[i + 1] += n;
+            img.data[i + 2] += n;
+          }
+          ctx.putImageData(img, 0, 0);
+        }
+
+        document.getElementById('baixar').href = tela.toDataURL('image/jpeg', 0.9);
+        const gab = [`${c.casa} — rodízio R$ ${reais(c.precoRodizio)} por pessoa (criança R$ ${reais(c.crianca)})`, ''];
+        for (const [nome, itens] of c.rodizio) {
+          gab.push(`# ${nome} (rodízio, sem preço)`);
+          for (const item of itens) gab.push(`  ${item}`);
+        }
+        for (const [nome, itens] of c.aParte) {
+          gab.push(`# ${nome} (à parte)`);
+          for (const [item, preco] of itens) gab.push(`  ${item} — R$ ${reais(preco)}`);
+        }
+        document.getElementById('resposta').textContent = gab.join('\n');
+      }
+
+      let atual = gerar();
+      const redesenhar = () => desenhar(atual);
+      document.getElementById('novo').onclick = () => {
+        atual = gerar();
+        redesenhar();
+      };
+      document.getElementById('foto').onchange = redesenhar;
+      document.getElementById('dificil').onchange = redesenhar;
+      redesenhar();
+    </script>
+  </body>
+</html>
