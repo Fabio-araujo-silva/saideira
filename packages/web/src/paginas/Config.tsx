@@ -20,6 +20,7 @@ const NOMES_ATIVIDADE: Record<string, string> = {
   role_criado: 'criou um rolê',
   role_editado: 'mexeu num rolê',
   role_cancelado: 'cancelou um rolê',
+  role_excluido: 'excluiu um rolê',
   role_fechado: 'fechou a conta de um rolê',
   role_reaberto: 'reabriu um rolê',
   participante_adicionado: 'pôs gente num rolê',

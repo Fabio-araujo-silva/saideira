@@ -119,7 +119,21 @@ export function RoleTela() {
   if (role.isLoading || !grupo.data) return <Carregando />;
   if (!role.data) return <Carregando texto="Rolê não encontrado." />;
   const r = role.data.role;
-  if (r.status !== 'aberto') return <RoleEncerrado slug={slug} dados={role.data} membros={membros} />;
+  // Áudio, sugestão e excluir são de quem criou o rolê; o resto marca tocando nos itens.
+  const souAdmin = !r.criadoPor || r.criadoPor === grupo.data.eu?.id;
+  const excluir = async () => {
+    if (!window.confirm(`Excluir "${r.nome}" de vez? Os itens e as fotos somem e não dá pra desfazer.`)) return;
+    try {
+      await api('DELETE', `/api/grupos/${slug}/roles/${roleId}`, { slug });
+      cliente.removeQueries({ queryKey: chaves.role(slug, roleId) });
+      invalidarDinheiro(cliente, slug);
+      avisos.mostrar('Rolê excluído.');
+      navegar(`/g/${slug}`, { replace: true });
+    } catch (e) {
+      avisos.erro(e);
+    }
+  };
+  if (r.status !== 'aberto') return <RoleEncerrado slug={slug} dados={role.data} membros={membros} aoExcluir={souAdmin && r.status === 'cancelado' ? excluir : undefined} />;
 
   const totais = divisao?.partes ?? [];
   const faltam = divisao?.pendencias.length ?? 0;
@@ -133,8 +147,6 @@ export function RoleTela() {
   const nomesSemServico = participantes.filter((id) => semServico.has(id)).map((id) => membros.get(id)?.nome.split(' ')[0] ?? '?');
   const partePessoa = vendoPessoa ? divisao?.partes.find((p) => p.membroId === vendoPessoa) : undefined;
   const membroPessoa = vendoPessoa ? membros.get(vendoPessoa) : undefined;
-  // Áudio e sugestão são de quem criou o rolê; o resto marca tocando nos itens.
-  const souAdmin = !r.criadoPor || r.criadoPor === grupo.data.eu?.id;
 
   return (
     <main className="pagina" style={{ paddingBottom: 240 }}>
@@ -146,9 +158,6 @@ export function RoleTela() {
           <span className="sobre">{r.local ?? 'rolê'}</span>
           {r.nome}
         </h1>
-        <Link to={`/g/${slug}/r/${roleId}/pedido`} className="botao botao--icone" aria-label="Pedido da mesa" title="Pedido da mesa">
-          <Icone nome="cardapio" />
-        </Link>
         <button className="botao botao--icone" onClick={() => setQuemFoi(true)} aria-label="Quem foi">
           <Icone nome="galera" />
         </button>
@@ -349,6 +358,7 @@ export function RoleTela() {
             invalidarDinheiro(cliente, slug);
             navegar(`/g/${slug}`);
           }}
+          aoExcluir={souAdmin ? excluir : undefined}
         />
       </Folha>
     </main>
@@ -363,6 +373,7 @@ function QuemFoi({
   membros,
   aoAtualizar,
   aoCancelar,
+  aoExcluir,
 }: {
   slug: string;
   roleId: string;
@@ -370,6 +381,8 @@ function QuemFoi({
   membros: Membro[];
   aoAtualizar: (r: RoleCompleto) => void;
   aoCancelar: () => Promise<void>;
+  /** Só pra quem criou o rolê. */
+  aoExcluir?: () => Promise<void>;
 }) {
   const avisos = useAvisos();
   const cliente = useQueryClient();
@@ -421,12 +434,17 @@ function QuemFoi({
       >
         Cancelar rolê
       </button>
+      {aoExcluir && (
+        <button className="botao botao--texto" style={{ color: 'var(--vermelho)', justifySelf: 'center' }} onClick={() => void aoExcluir()}>
+          excluir rolê de vez
+        </button>
+      )}
     </div>
   );
 }
 
 /** Rolê fechado/cancelado: resumo de quem pagou quanto e atalho pros envios. */
-function RoleEncerrado({ slug, dados, membros }: { slug: string; dados: RoleCompleto; membros: Map<string, Membro> }) {
+function RoleEncerrado({ slug, dados, membros, aoExcluir }: { slug: string; dados: RoleCompleto; membros: Map<string, Membro>; aoExcluir?: () => Promise<void> }) {
   const r = dados.role;
   const avisos = useAvisos();
   const cliente = useQueryClient();
@@ -500,6 +518,11 @@ function RoleEncerrado({ slug, dados, membros }: { slug: string; dados: RoleComp
             reabrir pra corrigir
           </button>
         </>
+      )}
+      {aoExcluir && (
+        <button className="botao botao--texto" style={{ color: 'var(--vermelho)' }} onClick={() => void aoExcluir()}>
+          excluir rolê de vez
+        </button>
       )}
     </main>
   );
