@@ -473,6 +473,26 @@ export const contas = pgTable(
   (t) => [index('contas_telefone_idx').on(t.telefone)],
 );
 
+/**
+ * O número é o login: de quais grupos o dono do número faz parte e quem ele
+ * é em cada um. Qualquer aparelho que entrar com o número recebe os grupos.
+ */
+export const gruposDaConta = pgTable(
+  'grupos_da_conta',
+  {
+    telefone: text('telefone').notNull(),
+    grupoId: uuid('grupo_id')
+      .notNull()
+      .references(() => grupos.id, { onDelete: 'cascade' }),
+    membroId: uuid('membro_id').references(() => membros.id, { onDelete: 'set null' }),
+    /** Saiu do grupo: não volta sozinho (nem pelo número cadastrado na galera). */
+    saiuEm: timestamp('saiu_em', { withTimezone: true }),
+    criadoEm: criadoEm(),
+    atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.telefone, t.grupoId] })],
+);
+
 /** Tentativas de entrar com número, por IP (freia quem sai chutando números). */
 export const tentativasConta = pgTable(
   'tentativas_conta',
