@@ -9,6 +9,7 @@ import { membroDoGrupo, membrosComMercadoPago, membrosDoGrupo } from '../dominio
 import { EsquemaDadosMembro, normalizarDadosMembro } from '../dominio/membros';
 import { ErroApi } from '../erros';
 import { liberarTelefone } from '../dominio/allowlist';
+import { sairDoGrupo, vincularGrupo } from '../dominio/conta';
 import { conferirPin, hashPin } from '../seguranca/pin';
 
 /** Rotas do grupo em si. Montadas em /api/grupos/:slug com sessão exigida. */
@@ -64,6 +65,8 @@ rotasGrupo.post('/eu', async (c) => {
     await liberarTelefone(db, membro!.telefone, { nome: membro!.nome, convidadoPor: c.get('conta')?.telefone });
   }
   await db.update(sessoes).set({ membroId: membro!.id }).where(eq(sessoes.id, sessao.id));
+  const conta = c.get('conta');
+  if (conta) await vincularGrupo(db, conta.telefone, grupo.id, membro!.id, c.get('deps').agora());
   await registrarAtividade(db, { grupoId: grupo.id, membroId: membro!.id, tipo: 'entrou_no_grupo' });
   return c.json({ eu: apresentarMembro(membro!) });
 });
@@ -128,6 +131,9 @@ rotasGrupo.post('/pin', async (c) => {
 rotasGrupo.post('/sair', async (c) => {
   const { db, agora } = c.get('deps');
   await db.update(sessoes).set({ revogadaEm: agora() }).where(eq(sessoes.id, c.get('sessao').id));
+  // Saiu de verdade: o grupo não volta nos outros aparelhos do número.
+  const conta = c.get('conta');
+  if (conta) await sairDoGrupo(db, conta.telefone, c.get('grupo').id, agora());
   return c.json({ ok: true });
 });
 

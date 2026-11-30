@@ -11,6 +11,7 @@ import { EsquemaDadosMembro, normalizarDadosMembro } from '../dominio/membros';
 import { conferirComTrava, sortearPin } from '../dominio/senhas';
 import { hashPin } from '../seguranca/pin';
 import { liberarTelefone } from '../dominio/allowlist';
+import { vincularGrupo } from '../dominio/conta';
 import { gerarSlug, gerarToken, hashToken } from '../seguranca/tokens';
 
 /**
@@ -54,6 +55,8 @@ rotasAcesso.post('/api/grupos', async (c) => {
     });
     await registrarAtividade(tx, { grupoId: grupo!.id, membroId: eu!.id, tipo: 'grupo_criado', dados: { nome: corpo.nome } });
     await liberarTelefone(tx, eu!.telefone, { nome: eu!.nome, convidadoPor: c.get('conta')?.telefone });
+    const conta = c.get('conta');
+    if (conta) await vincularGrupo(tx, conta.telefone, grupo!.id, eu!.id);
     return { grupo: grupo!, eu: eu! };
   });
 

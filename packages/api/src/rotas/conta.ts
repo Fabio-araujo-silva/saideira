@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { lerCorpo, type Ambiente } from '../ambiente';
 import { allowlist, contas, tentativasConta } from '../db/schema';
 import { numeroDaAllowlist } from '../dominio/allowlist';
+import { abrirSessao, gruposDoNumero } from '../dominio/conta';
 import { ErroApi, invalido } from '../erros';
 import { gerarToken, hashToken } from '../seguranca/tokens';
 
@@ -41,7 +42,8 @@ rotasConta.post('/api/conta/entrar', async (c) => {
 
   const token = gerarToken();
   await db.insert(contas).values({ telefone: numero, tokenHash: hashToken(token), userAgent: c.req.header('User-Agent')?.slice(0, 200) ?? null });
-  return c.json({ token, telefone: numero, telefoneExibicao: formatarTelefone(numero), nome: liberado.nome }, 201);
+  const nome = liberado.nome ?? (await gruposDoNumero(db, numero)).find((g) => g.nomeMembro)?.nomeMembro ?? null;
+  return c.json({ token, telefone: numero, telefoneExibicao: formatarTelefone(numero), nome }, 201);
 });
 
 /** Quem é este aparelho (o middleware já validou a conta). */
@@ -51,6 +53,27 @@ rotasConta.get('/api/conta', async (c) => {
   const { db } = c.get('deps');
   const [l] = await db.select().from(allowlist).where(eq(allowlist.telefone, conta.telefone)).limit(1);
   return c.json({ conta: { telefone: conta.telefone, telefoneExibicao: formatarTelefone(conta.telefone), nome: l?.nome ?? null } });
+});
+
+/**
+ * O número é o login: devolve os grupos do número e abre sessão (já como o
+ * membro certo) nos que este aparelho ainda não tem. `tenho` = slugs que o
+ * aparelho já guarda, para não abrir sessão repetida.
+ */
+rotasConta.post('/api/conta/grupos', async (c) => {
+  const conta = c.get('conta');
+  if (!conta) throw new ErroApi(401, 'conta_necessaria', 'Entra com o seu número primeiro.');
+  const { db } = c.get('deps');
+  const { tenho } = await lerCorpo(c, z.object({ tenho: z.array(z.string().max(40)).max(200).default([]) }));
+  const jaTem = new Set(tenho);
+  const userAgent = c.req.header('User-Agent')?.slice(0, 200) ?? null;
+  const lista = await gruposDoNumero(db, conta.telefone);
+  const saida = [];
+  for (const g of lista) {
+    const token = jaTem.has(g.slug) ? null : await abrirSessao(db, g.grupoId, g.membroId, userAgent);
+    saida.push({ slug: g.slug, nomeGrupo: g.nome, membroId: g.membroId, token });
+  }
+  return c.json({ grupos: saida });
 });
 
 /** Sair: esquece o token deste aparelho. */
