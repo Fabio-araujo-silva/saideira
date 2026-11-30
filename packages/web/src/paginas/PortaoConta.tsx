@@ -2,16 +2,23 @@ import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router';
 import { api, ErroApi } from '../api/cliente';
 import { conta, EVENTO_SEM_CONTA, type ContaAparelho } from '../api/conta';
+import { sincronizarGrupos } from '../api/sincronizar';
+import { Carregando } from '../componentes/Controles';
 import { Icone } from '../componentes/Icone';
 
 /**
  * Beta fechado: antes de qualquer tela, "Qual é o seu número?". Só entra
  * número da allowlist (o patrão libera; quem já usa libera os amigos ao
  * cadastrar o número deles).
+ *
+ * O número é o login: com a conta no aparelho, os grupos do número vêm do
+ * servidor antes da primeira tela (aparelho novo já abre com tudo).
  */
 export function PortaoConta() {
   const [atual, setAtual] = useState<ContaAparelho | null>(() => conta.ler());
   const [motivo, setMotivo] = useState<string | null>(null);
+  /** Para qual login os grupos já vieram do servidor. */
+  const [sincronizado, setSincronizado] = useState<string | null>(null);
 
   useEffect(() => {
     const ouvir = (e: Event) => {
@@ -25,7 +32,21 @@ export function PortaoConta() {
     return () => window.removeEventListener(EVENTO_SEM_CONTA, ouvir);
   }, []);
 
+  // Entrou agora ou abriu o app: traz os grupos do número (falhou? segue com o que tem).
+  const token = atual?.token;
+  useEffect(() => {
+    if (!token) return;
+    let vivo = true;
+    void sincronizarGrupos()
+      .catch(() => undefined)
+      .finally(() => vivo && setSincronizado(token));
+    return () => {
+      vivo = false;
+    };
+  }, [token]);
+
   if (!atual) return <TelaNumero motivo={motivo} />;
+  if (sincronizado !== atual.token) return <Carregando texto="Buscando seus grupos…" />;
   return <Outlet />;
 }
 
@@ -44,6 +65,7 @@ function TelaNumero({ motivo }: { motivo: string | null }) {
     try {
       const r = await api<{ token: string; telefone: string; telefoneExibicao: string; nome: string | null }>('POST', '/api/conta/entrar', { corpo: { telefone } });
       conta.salvar(r);
+      // salvar() já avisa o portão, que busca os grupos do número
     } catch (e) {
       setErro(e instanceof ErroApi ? { codigo: e.codigo, mensagem: e.message } : { codigo: 'erro', mensagem: 'Não deu pra entrar agora. Tenta de novo.' });
     } finally {

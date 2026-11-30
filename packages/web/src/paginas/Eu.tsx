@@ -57,7 +57,7 @@ export function Eu() {
   };
 
   const sair = async () => {
-    if (!window.confirm('Sair do grupo neste aparelho? Pra voltar vai precisar do PIN.')) return;
+    if (!window.confirm('Sair do grupo? Ele some de todos os aparelhos do seu número; pra voltar vai precisar do PIN.')) return;
     await api('POST', `/api/grupos/${slug}/sair`, { slug, corpo: {} }).catch(() => undefined);
     sessoes.remover(slug);
     cliente.clear();
