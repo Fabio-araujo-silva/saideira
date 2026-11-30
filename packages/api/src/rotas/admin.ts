@@ -52,6 +52,7 @@ rotasAdmin.get('/api/admin/allowlist', async (c) => {
       criadoEm: l.criadoEm.toISOString(),
       aparelhos: usoPor.get(l.telefone)?.aparelhos ?? 0,
       ultimoUso: usoPor.get(l.telefone)?.ultimoUso?.toISOString() ?? null,
+      temPin: Boolean(l.pinHash),
     })),
   });
 });
@@ -74,5 +75,12 @@ rotasAdmin.delete('/api/admin/allowlist/:telefone', async (c) => {
   const numero = c.req.param('telefone');
   await db.delete(allowlist).where(eq(allowlist.telefone, numero));
   await db.delete(contas).where(eq(contas.telefone, numero));
+  return c.json({ ok: true });
+});
+
+/** Esqueceu o PIN: zera (e destrava). No próximo login a pessoa cria outro. */
+rotasAdmin.delete('/api/admin/allowlist/:telefone/pin', async (c) => {
+  const { db } = c.get('deps');
+  await db.update(allowlist).set({ pinHash: null, pinTravadoAte: null }).where(eq(allowlist.telefone, c.req.param('telefone')));
   return c.json({ ok: true });
 });

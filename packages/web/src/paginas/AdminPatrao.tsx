@@ -12,6 +12,7 @@ interface Numero {
   criadoEm: string;
   aparelhos: number;
   ultimoUso: string | null;
+  temPin: boolean;
 }
 
 const CHAVE = 'saideira:admin';
@@ -73,6 +74,17 @@ export function AdminPatrao() {
       setTelefone('');
       setNome('');
       avisos.mostrar('Liberado!');
+      await carregar();
+    } catch (e) {
+      avisos.erro(e);
+    }
+  };
+
+  const zerarPin = async (n: Numero) => {
+    if (!window.confirm(`Zerar o PIN de ${n.nome ?? n.telefoneExibicao}? No próximo login ele cria outro.`)) return;
+    try {
+      await chamar('DELETE', `/api/admin/allowlist/${n.telefone}/pin`);
+      avisos.mostrar('PIN zerado.');
       await carregar();
     } catch (e) {
       avisos.erro(e);
@@ -164,11 +176,20 @@ export function AdminPatrao() {
                 </div>
                 <div className="mini">
                   {n.aparelhos > 0 ? `${n.aparelhos} aparelho${n.aparelhos > 1 ? 's' : ''} · último uso ${n.ultimoUso ? dataHora(n.ultimoUso) : '—'}` : 'ainda não entrou'}
+                  {' · '}
+                  {n.temPin ? 'tem PIN' : 'sem PIN'}
                 </div>
               </div>
-              <button className="botao botao--pequeno botao--perigo" onClick={() => void remover(n)}>
-                Tirar
-              </button>
+              <div className="coluna" style={{ gap: 6 }}>
+                {n.temPin && (
+                  <button className="botao botao--pequeno" onClick={() => void zerarPin(n)}>
+                    Zerar PIN
+                  </button>
+                )}
+                <button className="botao botao--pequeno botao--perigo" onClick={() => void remover(n)}>
+                  Tirar
+                </button>
+              </div>
             </article>
           ))}
         </div>
