@@ -13,6 +13,7 @@ import { prepararFoto } from '../../util/imagem';
 import { reais } from '../../util/formato';
 import { ConviteRole } from './ConviteRole';
 import { ExtratoPessoa, OutrasPessoas, parteParaApi } from './ExtratoPessoa';
+import { EditarItem, type CorpoItem } from './EditarItem';
 import { ItemCartao } from './ItemCartao';
 import { Microfone } from './Microfone';
 import { Palpite } from './Palpite';
@@ -41,6 +42,9 @@ export function RoleTela() {
   const [quemFoi, setQuemFoi] = useState(false);
   const [vendoPessoa, setVendoPessoa] = useState<string | null>(null);
   const [mexendoServico, setMexendoServico] = useState(false);
+  /** Corrigindo o item aberto (lapisinho) ou pondo um que faltou. */
+  const [corrigindo, setCorrigindo] = useState(false);
+  const [novoItem, setNovoItem] = useState(false);
   const [busca, setBusca] = useSearchParams();
   const [convidando, setConvidando] = useState(busca.get('convidar') === '1');
   const [aprendeu, setAprendeu] = useState(() => localStorage.getItem(CHAVE_APRENDEU) === '1');
@@ -78,6 +82,29 @@ export function RoleTela() {
     try {
       await salvarAgora();
       await acao.mutateAsync({ metodo: 'PATCH', caminho: '', corpo: { servico } });
+    } catch (e) {
+      avisos.erro(e);
+    }
+  };
+
+  const salvarItem = async (corpo: CorpoItem, itemId?: string) => {
+    try {
+      await salvarAgora();
+      await acao.mutateAsync(itemId ? { metodo: 'PATCH', caminho: `/itens/${itemId}`, corpo } : { metodo: 'POST', caminho: '/itens', corpo });
+      setCorrigindo(false);
+      setNovoItem(false);
+      avisos.mostrar(itemId ? 'Item corrigido.' : 'Item na conta.');
+    } catch (e) {
+      avisos.erro(e);
+    }
+  };
+
+  const apagarItem = async (itemId: string) => {
+    try {
+      await salvarAgora();
+      await acao.mutateAsync({ metodo: 'DELETE', caminho: `/itens/${itemId}` });
+      setCorrigindo(false);
+      setAberto(null);
     } catch (e) {
       avisos.erro(e);
     }
@@ -155,6 +182,9 @@ export function RoleTela() {
               dica={item.id === itemDaDica}
             />
           ))}
+          <button className="faltou-item" onClick={() => setNovoItem(true)}>
+            + faltou item?
+          </button>
           {divisao && (
             <div className="conta" style={{ padding: '14px 4px 0' }}>
               {temServico && (
@@ -216,9 +246,26 @@ export function RoleTela() {
         </BarraFixa>
       )}
 
-      <Folha aberta={itemAberto != null} aoFechar={() => setAberto(null)} titulo="De quem é?">
-        {itemAberto && (
+      <Folha
+        aberta={itemAberto != null}
+        aoFechar={() => {
+          setAberto(null);
+          setCorrigindo(false);
+        }}
+        titulo={corrigindo ? 'Corrigir item' : 'De quem é?'}
+      >
+        {itemAberto && corrigindo && (
+          <EditarItem
+            key={itemAberto.id}
+            item={itemAberto}
+            aoSalvar={(corpo) => salvarItem(corpo, itemAberto.id)}
+            aoApagar={() => apagarItem(itemAberto.id)}
+            aoCancelar={() => setCorrigindo(false)}
+          />
+        )}
+        {itemAberto && !corrigindo && (
           <QuemConsumiu
+            aoCorrigir={() => setCorrigindo(true)}
             item={itemAberto}
             participantes={participantes}
             membros={membros}
@@ -230,6 +277,10 @@ export function RoleTela() {
             }}
           />
         )}
+      </Folha>
+
+      <Folha aberta={novoItem} aoFechar={() => setNovoItem(false)} titulo="Item que faltou">
+        {novoItem && <EditarItem aoSalvar={(corpo) => salvarItem(corpo)} aoCancelar={() => setNovoItem(false)} />}
       </Folha>
 
       <Folha aberta={partePessoa != null && membroPessoa != null} aoFechar={() => setVendoPessoa(null)} titulo="O que ficou com cada um">

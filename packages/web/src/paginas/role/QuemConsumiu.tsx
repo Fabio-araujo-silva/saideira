@@ -30,12 +30,15 @@ export function QuemConsumiu({
   membros,
   aoMudar,
   aoFechar,
+  aoCorrigir,
 }: {
   item: ItemApi;
   participantes: string[];
   membros: Map<string, Membro>;
   aoMudar: (porcoes: Porcao[]) => void;
   aoFechar: () => void;
+  /** Lapisinho discreto: a IA leu errado? corrige nome, quantidade e valor. */
+  aoCorrigir?: () => void;
 }) {
   const marcados = pessoasDoItem(item, participantes);
   const todos = participantes.length > 0 && participantes.every((p) => marcados.has(p));
@@ -63,8 +66,15 @@ export function QuemConsumiu({
           {item.quantidade !== 1 && <span className="cor-amarelo">{item.quantidade.toLocaleString('pt-BR')}× </span>}
           {item.descricao}
         </span>
-        <span className="dinheiro" style={{ fontSize: '1.25rem' }}>
-          {reais(item.totalCentavos)}
+        <span className="linha" style={{ gap: 2 }}>
+          <span className="dinheiro" style={{ fontSize: '1.25rem' }}>
+            {reais(item.totalCentavos)}
+          </span>
+          {aoCorrigir && (
+            <button className="botao-sutil" onClick={aoCorrigir} aria-label="Corrigir item" title="Corrigir item">
+              <Icone nome="lapis" tam={16} />
+            </button>
+          )}
         </span>
       </div>
 
