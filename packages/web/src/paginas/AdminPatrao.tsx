@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ErroApi } from '../api/cliente';
 import { useAvisos } from '../componentes/Avisos';
+import { BotaoContatos } from '../componentes/Contatos';
 import { dataHora } from '../util/formato';
 
 interface Numero {
@@ -14,6 +15,13 @@ interface Numero {
 }
 
 const CHAVE = 'saideira:admin';
+
+/** Os modelos de public/demo-comanda.html (?modelo=…). */
+const COMANDAS_DE_TESTE = [
+  { id: 'termica', nome: 'Cupom térmico', dica: 'Cupom de caixa: couvert sem serviço, às vezes desconto.' },
+  { id: 'manuscrita', nome: 'Bloquinho do garçom', dica: 'À mão: chopp em palitinho, abreviação, item riscado.' },
+  { id: 'extrato', nome: 'Extrato do sistema', dica: 'Item lançado várias vezes, taxa opcional, pagamento parcial.' },
+];
 
 /** /administracaopatrao — quem pode usar a Saideira (allowlist do beta fechado). */
 export function AdminPatrao() {
@@ -108,6 +116,12 @@ export function AdminPatrao() {
       <section className="quadro cartao coluna">
         <strong>Liberar um número</strong>
         <input className="entrada" type="tel" placeholder="(16) 99123-4567" value={telefone} onChange={(e) => setTelefone(e.target.value)} />
+        <BotaoContatos
+          aoEscolher={(c) => {
+            setTelefone(c.telefone);
+            if (c.nome && !nome.trim()) setNome(c.nome);
+          }}
+        />
         <input className="entrada" placeholder="nome (opcional)" value={nome} onChange={(e) => setNome(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void adicionar()} />
         <button className="botao botao--chope" onClick={() => void adicionar()} disabled={telefone.replace(/\D/g, '').length < 10}>
           Liberar
@@ -115,6 +129,25 @@ export function AdminPatrao() {
         <p className="mini" style={{ margin: 0 }}>
           Quem já usa libera os amigos sozinho: cadastrar o número de alguém na galera ou no rolê libera ele também.
         </p>
+      </section>
+      <section className="secao">
+        <h2>Comandas de teste</h2>
+        <p className="mini" style={{ marginTop: 0 }}>
+          Contas de bar inventadas para testar a leitura da foto. Cada uma abre numa aba nova, com gabarito embaixo.
+        </p>
+        <div className="coluna" style={{ gap: 8 }}>
+          {COMANDAS_DE_TESTE.map((m) => (
+            <article key={m.id} className="quadro cartao linha linha--entre" style={{ gap: 10 }}>
+              <div>
+                <strong>{m.nome}</strong>
+                <div className="mini">{m.dica}</div>
+              </div>
+              <a className="botao botao--pequeno" href={`/demo-comanda.html?modelo=${m.id}`} target="_blank" rel="noopener">
+                Abrir
+              </a>
+            </article>
+          ))}
+        </div>
       </section>
       <section className="secao">
         <h2>
