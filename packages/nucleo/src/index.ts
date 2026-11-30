@@ -30,3 +30,4 @@ export * from './whatsapp/mensagens';
 export * from './sugestoes/participantes';
 export * from './comanda/conferir';
 export * from './comanda/emoji';
+export * from './pedido/cardapio';
