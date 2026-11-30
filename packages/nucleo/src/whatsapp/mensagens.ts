@@ -1,5 +1,6 @@
 import { formatarReais, type Centavos } from '../dinheiro/centavos';
 import { Fracao } from '../dinheiro/fracao';
+import type { TipoChavePix } from '../pix/chave';
 import type { LinhaParte } from '../divisao/tipos';
 
 /**
@@ -148,15 +149,23 @@ export function mensagemLembrete(d: {
   return linhas.join('\n').trim();
 }
 
+const ROTULO_CHAVE: Record<TipoChavePix, string> = { cpf: 'CPF', cnpj: 'CNPJ', email: 'e-mail', telefone: 'celular', aleatoria: 'chave aleatória' };
+
 /** Resumo para colar no grupo do WhatsApp da galera. */
 export function resumoParaGrupo(d: {
   role: ContextoRole;
   totalContaCentavos: Centavos;
   nomePagador: string | null;
+  /** Chave Pix de quem pagou (se cadastrada): vai junto pra galera já acertar. */
+  pixPagador?: { tipo: TipoChavePix; exibicao: string; titular?: string | null } | null;
   partes: { nome: string; totalCentavos: Centavos; situacao?: string }[];
 }): string {
   const linhas = [`🧾 *${d.role.nome}* — ${dataCurta(d.role.data)}`, `Total: ${formatarReais(d.totalContaCentavos)}`];
   if (d.nomePagador) linhas.push(`Quem pagou: ${d.nomePagador}`);
+  if (d.nomePagador && d.pixPagador) {
+    const titular = d.pixPagador.titular ? ` · ${d.pixPagador.titular}` : '';
+    linhas.push(`Pix (${ROTULO_CHAVE[d.pixPagador.tipo]}): ${d.pixPagador.exibicao}${titular}`);
+  }
   linhas.push('');
   for (const p of [...d.partes].sort((a, b) => b.totalCentavos - a.totalCentavos)) {
     linhas.push(`• ${p.nome}: ${formatarReais(p.totalCentavos)}${p.situacao ? ` (${p.situacao})` : ''}`);

@@ -48,6 +48,7 @@ describe('fechar com alguém pagando (chave Pix)', () => {
     expect(joao.texto).toMatch(/000201.*6304[0-9A-F]{4}$/s);
     expect(joao.linkWhatsapp.startsWith('https://wa.me/5516991230001?text=')).toBe(true);
     expect(r.json.resumoGrupo).toContain('Quem pagou: Fabio');
+    expect(r.json.resumoGrupo).toContain('Pix (e-mail): fabio@exemplo.com');
 
     const livro = await livroDoGrupo(t.deps.db, await grupoId(g));
     expect(saldoDirecionado(livro, g.ids.João!, g.ids.Fabio!)).toBe(3000);

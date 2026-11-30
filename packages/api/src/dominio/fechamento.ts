@@ -5,6 +5,7 @@ import {
   mensagemCobranca,
   mensagemMaquininha,
   mensagemQuitado,
+  normalizarChavePix,
   proporFechamento,
   resolverDecisao,
   resumoParaGrupo,
@@ -16,6 +17,7 @@ import {
   type PropostaDevedor,
   type ResultadoDecisao,
   type ResultadoDivisao,
+  type TipoChavePix,
 } from '@saideira/nucleo';
 import { randomUUID } from 'node:crypto';
 import { eq, inArray } from 'drizzle-orm';
@@ -351,10 +353,12 @@ export async function fecharRole(
 export function montarResumoGrupo(role: Role, divisao: ResultadoDivisao, porId: Map<string, Membro>): string {
   const umPaga = role.modoPagamento === 'um_paga';
   const semServico = new Set(divisao.servicoTotalCentavos + divisao.servicoDispensadoCentavos > 0 ? (role.configDivisao.servico.semServico ?? []) : []);
+  const pagador = role.pagadorId ? porId.get(role.pagadorId) : undefined;
   return resumoParaGrupo({
     role: { nome: role.nome, data: role.data.toISOString(), local: role.local },
     totalContaCentavos: divisao.totalContaCentavos,
-    nomePagador: umPaga && role.pagadorId ? (porId.get(role.pagadorId)?.nome ?? null) : null,
+    nomePagador: umPaga && pagador ? pagador.nome : null,
+    pixPagador: umPaga && pagador ? pixDe(pagador) : null,
     partes: divisao.partes.map((x) => {
       const situacoes = [
         ...(umPaga && x.membroId === role.pagadorId ? ['pagou a conta'] : []),
@@ -363,6 +367,13 @@ export function montarResumoGrupo(role: Role, divisao: ResultadoDivisao, porId: 
       return { nome: porId.get(x.membroId)?.nome ?? '?', totalCentavos: x.totalCentavos, situacao: situacoes.join(', ') || undefined };
     }),
   });
+}
+
+/** A chave Pix de quem pagou, do jeito que se lê (e se copia) no WhatsApp. */
+function pixDe(m: Membro) {
+  if (!m.chavePix) return null;
+  const chave = normalizarChavePix(m.chavePix, (m.tipoChavePix as TipoChavePix | null) ?? undefined);
+  return chave ? { tipo: chave.tipo, exibicao: chave.exibicao, titular: m.nomePix } : null;
 }
 
 function rascunho(membroId: string, tipo: TipoEnvio, parte: ParteMembro | null): EnvioRascunho {

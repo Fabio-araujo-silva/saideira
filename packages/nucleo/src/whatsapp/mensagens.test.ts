@@ -105,6 +105,24 @@ describe('outras mensagens', () => {
     expect(linhas).toEqual(['• Fabio: R$ 50,00 (pagou)', '• Ana: R$ 30,00', '• Bia: R$ 20,00']);
     expect(m).not.toContain('privado');
     expect(m.endsWith('Saúde! 🍻')).toBe(true);
+    expect(m).not.toContain('Pix');
+  });
+
+  it('resumo para o grupo leva o Pix de quem pagou, logo abaixo do nome', () => {
+    const m = resumoParaGrupo({
+      role,
+      totalContaCentavos: 10000,
+      nomePagador: 'Fabio',
+      pixPagador: { tipo: 'telefone', exibicao: '(16) 99123-4567', titular: 'Fabio Araujo' },
+      partes: [{ nome: 'Ana', totalCentavos: 3000 }],
+    });
+    const linhas = m.split('\n');
+    expect(linhas[linhas.indexOf('Quem pagou: Fabio') + 1]).toBe('Pix (celular): (16) 99123-4567 · Fabio Araujo');
+  });
+
+  it('sem quem pagou, sem Pix no resumo', () => {
+    const m = resumoParaGrupo({ role, totalContaCentavos: 100, nomePagador: null, pixPagador: { tipo: 'email', exibicao: 'a@b.com' }, partes: [] });
+    expect(m).not.toContain('Pix');
   });
 });
 
