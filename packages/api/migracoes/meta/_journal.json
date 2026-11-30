@@ -36,6 +36,13 @@
       "when": 1796044823250,
       "tag": "0004_grupos_da_conta",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796045423496,
+      "tag": "0005_pin_pessoal",
+      "breakpoints": true
     }
   ]
 }

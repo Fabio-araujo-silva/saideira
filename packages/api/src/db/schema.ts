@@ -455,6 +455,10 @@ export const allowlist = pgTable('allowlist', {
   nome: text('nome'),
   /** Telefone de quem cadastrou a pessoa (null = o admin). */
   convidadoPor: text('convidado_por'),
+  /** PIN pessoal de 4 dígitos (scrypt), criado no primeiro login; null = ainda não criou. */
+  pinHash: text('pin_hash'),
+  /** Errou o PIN demais: ninguém entra com esse número até essa hora. */
+  pinTravadoAte: timestamp('pin_travado_ate', { withTimezone: true }),
   criadoEm: criadoEm(),
 });
 
@@ -499,8 +503,10 @@ export const tentativasConta = pgTable(
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),
     ip: text('ip').notNull(),
+    /** Número tentado (para travar o PIN de um número, venha de onde vier). */
+    telefone: text('telefone'),
     sucesso: boolean('sucesso').notNull(),
     criadoEm: criadoEm(),
   },
-  (t) => [index('tentativas_conta_ip_idx').on(t.ip, t.criadoEm)],
+  (t) => [index('tentativas_conta_ip_idx').on(t.ip, t.criadoEm), index('tentativas_conta_telefone_idx').on(t.telefone, t.criadoEm)],
 );

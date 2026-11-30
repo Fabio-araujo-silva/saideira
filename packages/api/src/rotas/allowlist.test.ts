@@ -34,7 +34,7 @@ describe('beta fechado (allowlist)', () => {
     expect((await req('POST', '/api/admin/allowlist', { telefone: '16991234567' }, { 'X-Admin-Senha': 'errada' })).status).toBe(401);
     expect((await req('POST', '/api/admin/allowlist', { telefone: '(16) 99123-4567', nome: 'Fabio' }, admin)).status).toBe(201);
 
-    const entrou = await req('POST', '/api/conta/entrar', { telefone: '16 99123 4567' });
+    const entrou = await req('POST', '/api/conta/entrar', { telefone: '16 99123 4567', pin: '2468' });
     expect(entrou.status).toBe(201);
     const conta = { 'X-Saideira-Conta': entrou.json.token };
     const grupo = await req('POST', '/api/grupos', { nome: 'Quinta', voce: { nome: 'Fabio', telefone: '16991234567' } }, conta);
@@ -48,7 +48,7 @@ describe('beta fechado (allowlist)', () => {
     expect(lista.map((n: { telefone: string }) => n.telefone)).toEqual(['5516991234567', '5516988887777']);
     expect(lista[1].convidadoPor).toContain('99123-4567');
 
-    const entrouMaria = await req('POST', '/api/conta/entrar', { telefone: '16988887777' });
+    const entrouMaria = await req('POST', '/api/conta/entrar', { telefone: '16988887777', pin: '1357' });
     expect(entrouMaria.status).toBe(201);
 
     // tirar da lista corta o acesso na hora

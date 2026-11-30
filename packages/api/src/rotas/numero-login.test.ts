@@ -18,7 +18,7 @@ async function req(metodo: string, caminho: string, corpo?: unknown, headers: Re
 
 /** Um aparelho novo entrando com o número. */
 async function entrar(telefone: string) {
-  const r = await req('POST', '/api/conta/entrar', { telefone });
+  const r = await req('POST', '/api/conta/entrar', { telefone, pin: '2468' });
   expect(r.status).toBe(201);
   return { conta: r.json.token as string, nome: r.json.nome as string | null };
 }
