@@ -1,4 +1,4 @@
-import type { ConfigDivisao, ImpressoComanda, Porcao } from '@saideira/nucleo';
+import type { ConfigDivisao, EscolhasRodada, ImpressoComanda, ItemCardapio, LinhaPedido, Porcao } from '@saideira/nucleo';
 import { sql } from 'drizzle-orm';
 import {
   bigserial,
@@ -197,6 +197,40 @@ export const roleParticipantes = pgTable(
     adicionadoEm: timestamp('adicionado_em', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.roleId, t.membroId] })],
+);
+
+/** O cardápio do rolê (lido da foto ou falado), pra mesa fazer o pedido junto. */
+export const cardapios = pgTable('cardapios', {
+  roleId: uuid('role_id')
+    .primaryKey()
+    .references(() => roles.id, { onDelete: 'cascade' }),
+  itens: jsonb('itens').$type<ItemCardapio[]>().notNull().default([]),
+  modelo: text('modelo'),
+  criadoEm: criadoEm(),
+  atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Uma rodada de pedido (rodízio ou não): cada um escolhe o seu, passando o
+ * celular; fechar gera o pedido da mesa pro garçom.
+ */
+export const rodadas = pgTable(
+  'rodadas',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    roleId: uuid('role_id')
+      .notNull()
+      .references(() => roles.id, { onDelete: 'cascade' }),
+    numero: integer('numero').notNull(),
+    status: text('status').$type<'aberta' | 'fechada'>().notNull().default('aberta'),
+    /** membroId → itemId → quantidade */
+    escolhas: jsonb('escolhas').$type<EscolhasRodada>().notNull().default({}),
+    /** O pedido como foi pro garçom (fica igual mesmo se o cardápio mudar). */
+    pedido: jsonb('pedido').$type<LinhaPedido[]>(),
+    criadoEm: criadoEm(),
+    fechadaEm: timestamp('fechada_em', { withTimezone: true }),
+  },
+  (t) => [uniqueIndex('rodadas_role_numero_uq').on(t.roleId, t.numero)],
 );
 
 export type StatusComanda = 'processando' | 'lida' | 'erro';

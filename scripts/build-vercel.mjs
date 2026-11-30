@@ -37,7 +37,7 @@ await build({
 cpSync(join(raiz, 'packages', 'api', 'migracoes'), join(funcao, 'migracoes'), { recursive: true });
 writeFileSync(
   join(funcao, '.vc-config.json'),
-  JSON.stringify({ runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 60 }, null, 2),
+  JSON.stringify({ runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, supportsResponseStreaming: true, maxDuration: 60 }, null, 2),
 );
 
 // 3. rotas: /api/* vai pra função; o resto é o app (SPA)
