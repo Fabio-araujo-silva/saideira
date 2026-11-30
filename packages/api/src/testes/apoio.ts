@@ -13,6 +13,8 @@ export function iaFalsa(): ServicoIA & { [K in keyof ServicoIA]: ReturnType<type
     lerComanda: vi.fn(),
     interpretarAtribuicao: vi.fn(),
     sugerirAtribuicao: vi.fn(),
+    lerCardapio: vi.fn(),
+    editarCardapio: vi.fn(),
   } as never;
 }
 

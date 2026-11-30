@@ -1,6 +1,18 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
-import { conferirComanda, emojiDoItem, emojiValido, lerReais,type Centavos, type Porcao, type ProblemaComanda, type TipoItem } from '@saideira/nucleo';
+import {
+  conferirComanda,
+  emojiDoItem,
+  emojiValido,
+  lerLinhaCardapio,
+  lerReais,
+  type ItemCardapio,
+  type OperacaoCardapio,
+  type Centavos,
+  type Porcao,
+  type ProblemaComanda,
+  type TipoItem,
+} from '@saideira/nucleo';
 import { z } from 'zod';
 import { ErroApi } from '../erros';
 
@@ -73,10 +85,33 @@ export interface HistoricoConsumo {
   itens: { descricao: string; vezes: number }[];
 }
 
+/** O que cada pessoa pediu no app durante o rolê (pista fraca pro palpite). */
+export interface PedidoAnotado {
+  pessoaId: string;
+  itens: { descricao: string; quantidade: number }[];
+}
+
+export interface CardapioLido {
+  legivel: boolean;
+  itens: ItemCardapio[];
+  modelo: string;
+}
+
+export interface EdicaoCardapio {
+  operacoes: OperacaoCardapio[];
+  /** Uma frase do que foi feito ("adicionei 3 pizzas e tirei a coca"). */
+  resumo: string;
+  duvidas: string[];
+}
+
 export interface ServicoIA {
   lerComanda(imagens: ImagemComanda[]): Promise<ComandaLida>;
   interpretarAtribuicao(entrada: { texto: string; itens: ItemParaIa[]; pessoas: PessoaParaIa[] }): Promise<ResultadoAtribuicaoIa>;
-  sugerirAtribuicao(entrada: { itens: ItemParaIa[]; pessoas: PessoaParaIa[]; historico: HistoricoConsumo[] }): Promise<ResultadoAtribuicaoIa>;
+  sugerirAtribuicao(entrada: { itens: ItemParaIa[]; pessoas: PessoaParaIa[]; historico: HistoricoConsumo[]; pedidos?: PedidoAnotado[] }): Promise<ResultadoAtribuicaoIa>;
+  /** Lê o cardápio e avisa cada item assim que ele sai (pra aparecer ao vivo). */
+  lerCardapio(imagens: ImagemComanda[], aoItem: (item: ItemCardapio) => void): Promise<CardapioLido>;
+  /** "Tira a coca, adiciona esfiha de frango 6,50": vira operações no cardápio. */
+  editarCardapio(entrada: { texto: string; itens: ItemCardapio[] }): Promise<EdicaoCardapio>;
 }
 
 // ---------------------------------------------------------------------------
@@ -122,9 +157,49 @@ const EsquemaAtribuicao = z.object({
   duvidas: z.array(z.string()),
 });
 
+const EsquemaEdicaoCardapio = z.object({
+  operacoes: z.array(
+    z.object({
+      tipo: z.enum(['adicionar', 'remover', 'alterar']),
+      id: z.string().nullable().describe('id do item existente (remover/alterar); null ao adicionar'),
+      nome: z.string().nullable().describe('null se não mudou'),
+      secao: z.string().nullable().describe('null se não mudou / sem seção'),
+      preco: z.number().nullable().describe('em reais, ex.: 6.5; null se não mudou ou não tem'),
+      emoji: z.string().nullable(),
+    }),
+  ),
+  resumo: z.string().describe('uma frase curta, em português, do que foi feito'),
+  duvidas: z.array(z.string()),
+});
+
 // ---------------------------------------------------------------------------
 // Prompts
 // ---------------------------------------------------------------------------
+
+const SISTEMA_CARDAPIO = `Você lê fotos de cardápios de bares e restaurantes brasileiros para um app em que a mesa monta o pedido junto e mostra pro garçom.
+
+Escreva o cardápio uma linha por vez, sem nada antes nem depois:
+- "# Nome da seção" quando começar uma seção (Esfihas, Pizzas, Bebidas, Sobremesas…).
+- "Nome do item | preço | emoji" para cada item: preço em reais como está no cardápio (ex.: 4,90), vazio se não tiver; um emoji que lembre o item.
+
+Regras:
+- Liste tudo que dá pra pedir, na ordem do cardápio. Não invente item nem preço.
+- Nome curto e legível, do jeito que se pede pro garçom (sem a descrição longa, sem código).
+- Tamanhos ou sabores com preços diferentes viram itens separados ("Suco de laranja 300ml", "Suco de laranja 500ml").
+- Rodízio: liste o que pode ser pedido na rodada (normalmente sem preço).
+- Várias fotos são do mesmo cardápio: não repita itens.
+- Se não for um cardápio ou estiver ilegível, escreva só: !ilegivel`;
+
+const SISTEMA_EDICAO_CARDAPIO = `Você ajuda a montar o cardápio de um app de pedido em mesa (bares e restaurantes brasileiros). Recebe o cardápio atual (id, seção, nome, preço) e uma frase, falada ou escrita, dizendo o que mudar ou adicionar.
+
+Transforme a frase em operações:
+- "adiciona esfiha de frango 6,50" → adicionar (nome, preço; seção parecida com as que já existem, se fizer sentido).
+- "tem pizza de calabresa, mussarela e portuguesa" → um adicionar pra cada item.
+- "tira a coca", "acabou o kibe" → remover o item certo (pelo id).
+- "a coca é 8 reais", "o nome certo é X" → alterar, só com os campos que mudaram (o resto null).
+- Nomes podem vir com erros de ditado por voz: associe ao item mais provável do cardápio.
+- Não invente preço. Se algo for ambíguo de verdade, não chute: pergunte em "duvidas".
+- "resumo": uma frase curta do que foi feito, ex.: "Adicionei 3 pizzas e tirei a Coca".`;
 
 const SISTEMA_COMANDA = `Você lê fotos de comandas e notas de bares e restaurantes brasileiros para um app que divide a conta entre amigos.
 
@@ -160,6 +235,7 @@ Regras:
 - Só sugira com base em padrão claro do histórico (ex.: só a Ana pede caipirinha de morango; o Zé nunca bebe álcool).
 - Bebidas e petiscos compartilháveis sem padrão claro: todos = true com confiança "baixa".
 - Use confiança "alta" só quando o padrão é forte e consistente.
+- Se vierem "pedidos anotados no app" deste rolê, use como pista do que cada um pediu (confiança no máximo "media"): a comanda final é que manda.
 - Não invente pessoas; use só os ids fornecidos. Não devolva itens que já têm porções definidas.
 - "motivo" curto e simpático, ex.: "Ana sempre pede essa".`;
 
@@ -245,18 +321,27 @@ export function criarServicoIA(opcoes: { apiKey: string; modelo: string; cliente
       return paraResultadoAtribuicao(saida, itens, pessoas);
     },
 
-    async sugerirAtribuicao({ itens, pessoas, historico }) {
+    async sugerirAtribuicao({ itens, pessoas, historico, pedidos = [] }) {
       const nomes = new Map(pessoas.map((p) => [p.id, p.nome]));
       const linhasHistorico = historico
         .filter((h) => h.itens.length > 0)
         .map((h) => `- ${nomes.get(h.pessoaId) ?? h.pessoaId} (${h.pessoaId}): ${h.itens.map((i) => `${i.descricao} ×${i.vezes}`).join('; ')}`)
+        .join('\n');
+      const linhasPedidos = pedidos
+        .filter((p) => p.itens.length > 0)
+        .map((p) => `- ${nomes.get(p.pessoaId) ?? p.pessoaId} (${p.pessoaId}): ${p.itens.map((i) => `${i.quantidade}× ${i.descricao}`).join('; ')}`)
         .join('\n');
       const { saida } = await chamar({
         sistema: SISTEMA_SUGESTAO,
         mensagens: [
           {
             role: 'user',
-            content: montarContexto(itens.filter((i) => i.porcoes.length === 0), pessoas, `Histórico de pedidos:\n${linhasHistorico || '(sem histórico)'}`),
+            content: montarContexto(
+              itens.filter((i) => i.porcoes.length === 0),
+              pessoas,
+              `Histórico de pedidos:\n${linhasHistorico || '(sem histórico)'}` +
+                (linhasPedidos ? `\n\nPedidos anotados no app hoje (pista fraca; a comanda manda):\n${linhasPedidos}` : ''),
+            ),
           },
         ],
         esquema: EsquemaAtribuicao,
@@ -264,7 +349,99 @@ export function criarServicoIA(opcoes: { apiKey: string; modelo: string; cliente
       });
       return paraResultadoAtribuicao(saida, itens, pessoas);
     },
+
+    async lerCardapio(imagens, aoItem) {
+      if (imagens.length === 0) throw new ErroApi(400, 'sem_imagem', 'Manda pelo menos uma foto do cardápio.');
+      const conteudo: Anthropic.Beta.Messages.BetaContentBlockParam[] = [
+        ...imagens.map(
+          (img): Anthropic.Beta.Messages.BetaImageBlockParam => ({ type: 'image', source: { type: 'base64', media_type: img.tipoMidia, data: img.base64 } }),
+        ),
+        { type: 'text', text: imagens.length > 1 ? `São ${imagens.length} fotos do mesmo cardápio. Escreva o cardápio.` : 'Escreva o cardápio desta foto.' },
+      ];
+      const itens: ItemCardapio[] = [];
+      let secao: string | null = null;
+      let pendente = '';
+      let ilegivel = false;
+      const linha = (texto: string) => {
+        if (texto.trim().startsWith('!ilegivel')) {
+          ilegivel = true;
+          return;
+        }
+        const r = lerLinhaCardapio(texto, secao);
+        if (!r) return;
+        if ('secao' in r) secao = r.secao;
+        else {
+          itens.push(r.item);
+          aoItem(r.item);
+        }
+      };
+
+      let final: Anthropic.Beta.Messages.BetaMessage;
+      try {
+        const fluxo = cliente.beta.messages.stream({
+          model: modelo,
+          max_tokens: 8000,
+          system: SISTEMA_CARDAPIO,
+          messages: [{ role: 'user', content: conteudo }],
+          output_config: { effort: 'low' },
+          betas: ['server-side-fallback-2026-07-01'],
+          fallbacks: 'default',
+        });
+        fluxo.on('text', (pedaco: string) => {
+          pendente += pedaco;
+          let quebra = pendente.indexOf('\n');
+          while (quebra >= 0) {
+            linha(pendente.slice(0, quebra));
+            pendente = pendente.slice(quebra + 1);
+            quebra = pendente.indexOf('\n');
+          }
+        });
+        final = await fluxo.finalMessage();
+      } catch (erro) {
+        throw traduzirErroAnthropic(erro);
+      }
+      if (pendente.trim()) linha(pendente);
+      if (final.stop_reason === 'refusal') throw new ErroApi(422, 'ia_recusou', 'A IA não conseguiu ler essa foto. Tenta outra.');
+      return { legivel: !ilegivel && itens.length > 0, itens, modelo: final.model };
+    },
+
+    async editarCardapio({ texto, itens }) {
+      const lista = itens
+        .map((i) => `- ${i.id}: [${i.secao ?? 'sem seção'}] ${i.nome}${i.precoCentavos != null ? ` — R$ ${(i.precoCentavos / 100).toFixed(2)}` : ''}`)
+        .join('\n');
+      const { saida } = await chamar({
+        sistema: SISTEMA_EDICAO_CARDAPIO,
+        mensagens: [{ role: 'user', content: `Cardápio atual:\n${lista || '(vazio)'}\n\nFrase: "${texto}"` }],
+        esquema: EsquemaEdicaoCardapio,
+        esforco: 'low',
+      });
+      return paraEdicaoCardapio(saida, itens);
+    },
   };
+}
+
+/** Só operações que fazem sentido: id que existe, item novo com nome. */
+export function paraEdicaoCardapio(saida: z.infer<typeof EsquemaEdicaoCardapio>, itens: ItemCardapio[]): EdicaoCardapio {
+  const ids = new Set(itens.map((i) => i.id));
+  const centavos = (v: number | null) => (v == null ? null : lerReais(v));
+  const operacoes: OperacaoCardapio[] = [];
+  for (const o of saida.operacoes) {
+    if (o.tipo === 'adicionar') {
+      if (o.nome?.trim()) operacoes.push({ tipo: 'adicionar', nome: o.nome.trim(), secao: o.secao, precoCentavos: centavos(o.preco), emoji: o.emoji });
+    } else if (o.id && ids.has(o.id)) {
+      if (o.tipo === 'remover') operacoes.push({ tipo: 'remover', id: o.id });
+      else
+        operacoes.push({
+          tipo: 'alterar',
+          id: o.id,
+          ...(o.nome ? { nome: o.nome } : {}),
+          ...(o.secao ? { secao: o.secao } : {}),
+          ...(o.preco != null ? { precoCentavos: centavos(o.preco) } : {}),
+          ...(o.emoji ? { emoji: o.emoji } : {}),
+        });
+    }
+  }
+  return { operacoes, resumo: saida.resumo, duvidas: saida.duvidas };
 }
 
 // ---------------------------------------------------------------------------
