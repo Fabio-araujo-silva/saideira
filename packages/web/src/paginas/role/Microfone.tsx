@@ -19,10 +19,26 @@ interface Estado {
   segundosAudio: number | null;
   /** Resultado: quantos itens o Claude anotou. */
   anotados: number;
+  /** O que foi feito, em uma frase (outros usos do microfone). */
+  resumo: string;
   mensagem: string;
 }
 
-const PARADO: Estado = { etapa: 'parado', ouvido: '', segundosAudio: null, anotados: 0, mensagem: '' };
+const PARADO: Estado = { etapa: 'parado', ouvido: '', segundosAudio: null, anotados: 0, resumo: '', mensagem: '' };
+
+/**
+ * Outro uso do microfone (ex.: montar ou corrigir o cardápio): manda a
+ * frase pra IA e diz quantas mudanças fez. As etapas na tela são as mesmas.
+ */
+export interface AcaoVoz {
+  enviar: (frase: string) => Promise<{ feitos: number; resumo?: string; duvida?: string }>;
+  legenda: string;
+  /** Dica enquanto grava. */
+  dica: string;
+  placeholder: string;
+  /** "corrigindo o cardápio (Claude)…" */
+  fazendo: string;
+}
 
 /**
  * O microfone: toca, fala "a pizza foi minha e da Ana, o chopp foi de todo
@@ -38,6 +54,7 @@ export function Microfone({
   aoAntes,
   compacto = false,
   transcricao = false,
+  acao,
 }: {
   slug: string;
   roleId: string;
@@ -45,6 +62,8 @@ export function Microfone({
   compacto?: boolean;
   /** O servidor transcreve com a ElevenLabs. */
   transcricao?: boolean;
+  /** Sem isso, a frase distribui os itens da comanda (o uso de sempre). */
+  acao?: AcaoVoz;
 }) {
   const cliente = useQueryClient();
   const avisos = useAvisos();
@@ -73,6 +92,25 @@ export function Microfone({
       if (!frase.trim()) return;
       window.clearTimeout(fechar.current);
       mudar({ etapa: 'distribuindo', ouvido: frase.trim(), mensagem: '' });
+      if (acao) {
+        try {
+          await aoAntes();
+          const r = await acao.enviar(frase.trim());
+          if (r.feitos > 0) {
+            mudar({ etapa: 'pronto', anotados: r.feitos, resumo: r.resumo ?? '' });
+            setTexto('');
+            setEscrevendo(false);
+            fecharDepois(7000);
+          } else {
+            mudar({ etapa: 'erro', mensagem: r.duvida ?? 'Entendi a frase, mas não achei o que mudar. Fala o nome do item e o que fazer com ele.' });
+            fecharDepois(9000);
+          }
+        } catch (e) {
+          mudar({ etapa: 'erro', mensagem: e instanceof Error ? e.message : 'Não deu agora. Tenta de novo?' });
+          fecharDepois(9000);
+        }
+        return;
+      }
       try {
         await aoAntes();
         const r = await api<RoleCompleto>('POST', `/api/grupos/${slug}/roles/${roleId}/ia/atribuir`, { slug, corpo: { texto: frase } });
@@ -94,7 +132,7 @@ export function Microfone({
         fecharDepois(9000);
       }
     },
-    [slug, roleId, cliente, avisos, aoAntes, desfazer, mudar, fecharDepois],
+    [slug, roleId, cliente, avisos, aoAntes, desfazer, mudar, fecharDepois, acao],
   );
 
   const ditado = useDitado((falado) => void mandar(falado));
@@ -156,7 +194,15 @@ export function Microfone({
   };
 
   const legenda =
-    estado.etapa === 'ouvindo' ? 'toca de novo quando acabar' : estado.etapa === 'transcrevendo' ? 'transcrevendo…' : estado.etapa === 'distribuindo' ? 'distribuindo…' : 'fala quem pediu o quê';
+    estado.etapa === 'ouvindo'
+      ? 'toca de novo quando acabar'
+      : estado.etapa === 'transcrevendo'
+        ? 'transcrevendo…'
+        : estado.etapa === 'distribuindo'
+          ? acao
+            ? 'pensando…'
+            : 'distribuindo…'
+          : (acao?.legenda ?? 'fala quem pediu o quê');
 
   return (
     <div className={`microfone-area ${compacto ? 'microfone-area--compacto' : ''}`}>
@@ -164,7 +210,7 @@ export function Microfone({
         <input
           className="entrada"
           autoFocus
-          placeholder="a pizza foi minha e da Ana…"
+          placeholder={acao?.placeholder ?? 'a pizza foi minha e da Ana…'}
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void mandar(texto)}
@@ -174,7 +220,7 @@ export function Microfone({
       <button
         className={`microfone-grande ${ouvindo ? 'ouvindo' : ''} ${ocupado ? 'pensando' : ''}`}
         aria-pressed={ouvindo}
-        aria-label={ouvindo ? 'Parar e mandar' : 'Falar quem pediu o quê'}
+        aria-label={ouvindo ? 'Parar e mandar' : (acao?.legenda ?? 'Falar quem pediu o quê')}
         onClick={tocar}
         style={ouvindo && usarGravacao ? { boxShadow: `0 0 0 ${4 + gravacao.nivel * 18}px rgba(240, 138, 122, ${0.18 + gravacao.nivel * 0.3})` } : undefined}
       >
@@ -190,6 +236,7 @@ export function Microfone({
             aoVivo={usarGravacao ? { nivel: gravacao.nivel, segundos: gravacao.segundos, limite: gravacao.limiteSegundos, silencio: gravacao.silencio } : null}
             parcial={!usarGravacao ? ditado.parcial : ''}
             quemOuve={usarGravacao ? 'ElevenLabs' : 'navegador'}
+            acao={acao}
             aoFechar={() => !ouvindo && !ocupado && setEstado(PARADO)}
             aoParar={ouvindo ? tocar : undefined}
           />,
@@ -210,6 +257,7 @@ function QuadroMicrofone({
   quemOuve,
   aoFechar,
   aoParar,
+  acao,
 }: {
   estado: Estado;
   compacto: boolean;
@@ -218,6 +266,7 @@ function QuadroMicrofone({
   quemOuve: string;
   aoFechar: () => void;
   aoParar?: () => void;
+  acao?: AcaoVoz;
 }) {
   const { etapa } = estado;
   const passo = (feito: boolean, agora: boolean, texto: string) => (
@@ -254,7 +303,7 @@ function QuadroMicrofone({
                 <span style={{ width: `${Math.min(100, (aoVivo.segundos / aoVivo.limite) * 100)}%` }} />
               </div>
               <p className={`mic-dica ${aoVivo.silencio ? 'mic-dica--alerta' : ''}`}>
-                {aoVivo.silencio ? 'Não tô ouvindo nada… fala mais perto do celular.' : 'Tô ouvindo! Fala quem pediu o quê.'}
+                {aoVivo.silencio ? 'Não tô ouvindo nada… fala mais perto do celular.' : (acao?.dica ?? 'Tô ouvindo! Fala quem pediu o quê.')}
               </p>
             </>
           ) : (
@@ -279,7 +328,15 @@ function QuadroMicrofone({
           <ol className="mic-passos">
             {passo(gravado, false, estado.segundosAudio != null ? `áudio de ${String(estado.segundosAudio).replace('.', ',')} s enviado` : 'frase recebida')}
             {passo(transcrito, etapa === 'transcrevendo', etapa === 'transcrevendo' ? `transcrevendo (${quemOuve})…` : `transcrito (${quemOuve})`)}
-            {passo(distribuido, etapa === 'distribuindo', etapa === 'pronto' ? `anotei ${estado.anotados} ${estado.anotados === 1 ? 'item' : 'itens'}` : 'distribuindo os itens (Claude)…')}
+            {passo(
+              distribuido,
+              etapa === 'distribuindo',
+              etapa === 'pronto'
+                ? acao
+                  ? estado.resumo || `${estado.anotados} ${estado.anotados === 1 ? 'mudança' : 'mudanças'}`
+                  : `anotei ${estado.anotados} ${estado.anotados === 1 ? 'item' : 'itens'}`
+                : (acao?.fazendo ?? 'distribuindo os itens (Claude)…'),
+            )}
           </ol>
           {estado.ouvido && (
             <div className="mic-ouvi">
