@@ -30,6 +30,8 @@ export interface Membro {
   nomePix: string | null;
   email: string | null;
   ativo: boolean;
+  /** Veio de outro grupo só pra um rolê (não aparece na galera). */
+  soDoRole: boolean;
   mercadoPagoConectado: boolean;
 }
 

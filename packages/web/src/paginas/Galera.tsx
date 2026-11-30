@@ -53,7 +53,7 @@ export function Galera() {
       )}
 
       <section className="coluna" style={{ gap: 8 }}>
-        {grupo.data.membros.map((m) => (
+        {grupo.data.membros.filter((m) => !m.soDoRole).map((m) => (
           <button key={m.id} className="quadro cartao linha" style={{ textAlign: 'left' }} onClick={() => setEditando(m)}>
             <Avatar membro={m} tam={40} />
             <span style={{ flex: 1 }}>
@@ -102,6 +102,32 @@ export function FormMembro({ slug, membro, aoTerminar }: { slug: string; membro:
   const [email, setEmail] = useState(membro?.email ?? '');
   const [emoji, setEmoji] = useState(membro?.emoji ?? '');
   const avisos = useAvisos();
+  // Pessoa nova começa pelo número: se ela já existe no sistema, os dados vêm prontos.
+  const [etapa, setEtapa] = useState<'numero' | 'dados'>(membro ? 'dados' : 'numero');
+  const [achou, setAchou] = useState<string | null>(null);
+  const [procurando, setProcurando] = useState(false);
+
+  const procurar = async (numero = telefone) => {
+    setProcurando(true);
+    try {
+      const r = await api<{ pessoa: { nome: string; emoji: string | null; chavePix: string | null; nomePix: string | null } | null }>(
+        'GET',
+        `/api/conta/numero/${encodeURIComponent(numero)}`,
+      );
+      if (r.pessoa) {
+        setNome(r.pessoa.nome);
+        setEmoji(r.pessoa.emoji ?? '');
+        setChavePix(r.pessoa.chavePix ?? '');
+        setNomePix(r.pessoa.nomePix ?? '');
+        setAchou(r.pessoa.nome);
+      } else setAchou(null);
+      setEtapa('dados');
+    } catch (e) {
+      avisos.erro(e);
+    } finally {
+      setProcurando(false);
+    }
+  };
 
   const salvar = async () => {
     const corpo = { nome, telefone: telefone || null, chavePix: chavePix || null, nomePix: nomePix || null, email: email || null, emoji: emoji || null };
@@ -125,8 +151,45 @@ export function FormMembro({ slug, membro, aoTerminar }: { slug: string; membro:
     }
   };
 
+  if (etapa === 'numero') {
+    return (
+      <div className="coluna">
+        <label className="campo">
+          <span>WhatsApp da pessoa</span>
+          <input
+            className="entrada"
+            inputMode="tel"
+            placeholder="(16) 99123-4567"
+            value={telefone}
+            autoFocus
+            onChange={(e) => setTelefone(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && telefone.replace(/\D/g, '').length >= 10 && void procurar()}
+          />
+        </label>
+        <BotaoContatos
+          aoEscolher={(c) => {
+            setTelefone(c.telefone);
+            if (c.nome) setNome(c.nome);
+            void procurar(c.telefone);
+          }}
+        />
+        <button className="botao botao--chope botao--grande" onClick={() => void procurar()} disabled={procurando || telefone.replace(/\D/g, '').length < 10}>
+          {procurando ? 'Procurando…' : 'Continuar'} <Icone nome="seguir" />
+        </button>
+        <button className="botao botao--texto" onClick={() => setEtapa('dados')}>
+          a pessoa não tem WhatsApp
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="coluna">
+      {!membro && (
+        <p className="mini" style={{ margin: 0 }}>
+          {achou ? `Achei: ${achou} já está na Saideira. Os dados vieram prontos.` : telefone ? 'Número novo por aqui. Qual o nome?' : 'Sem WhatsApp: só o nome já serve.'}
+        </p>
+      )}
       <div className="linha" style={{ alignItems: 'end' }}>
         <label className="campo" style={{ width: 76 }}>
           <span>Emoji</span>
@@ -134,19 +197,21 @@ export function FormMembro({ slug, membro, aoTerminar }: { slug: string; membro:
         </label>
         <label className="campo" style={{ flex: 1 }}>
           <span>Nome</span>
-          <input className="entrada" value={nome} onChange={(e) => setNome(e.target.value)} autoFocus={!membro} />
+          <input className="entrada" value={nome} onChange={(e) => setNome(e.target.value)} autoFocus={!membro && !achou} />
         </label>
       </div>
       <label className="campo">
         <span>WhatsApp</span>
         <input className="entrada" inputMode="tel" placeholder="(16) 99123-4567" value={telefone} onChange={(e) => setTelefone(e.target.value)} />
       </label>
-      <BotaoContatos
-        aoEscolher={(c) => {
-          setTelefone(c.telefone);
-          if (c.nome && !nome.trim()) setNome(c.nome);
-        }}
-      />
+      {membro && (
+        <BotaoContatos
+          aoEscolher={(c) => {
+            setTelefone(c.telefone);
+            if (c.nome && !nome.trim()) setNome(c.nome);
+          }}
+        />
+      )}
       <label className="campo">
         <span>Chave Pix (pra quando ele pagar a conta)</span>
         <input className="entrada" placeholder="CPF, celular, e-mail ou aleatória" value={chavePix} onChange={(e) => setChavePix(e.target.value)} />
