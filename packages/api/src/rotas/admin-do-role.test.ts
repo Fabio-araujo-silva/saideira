@@ -47,3 +47,33 @@ describe('áudio e sugestão são de quem criou o rolê', () => {
     expect((await t.chamar('POST', `${rb}/ia/atribuir`, { texto: 'o chopp foi meu' }, token)).status).toBe(200);
   });
 });
+
+describe('excluir rolê', () => {
+  it('só quem criou exclui, e o rolê some com itens e tudo', async () => {
+    const { rb, token, tokenJoao, base } = await cenario();
+    const negado = await t.chamar('DELETE', rb, undefined, tokenJoao);
+    expect(negado.status).toBe(403);
+    expect((await t.chamar('DELETE', rb, undefined, token)).status).toBe(200);
+    expect((await t.chamar('GET', rb, undefined, token)).status).toBe(404);
+    expect((await t.chamar('GET', `${base}/roles`, undefined, token)).json.roles).toHaveLength(0);
+  });
+
+  it('rolê que já gerou cobrança não sai (mexeria nos saldos)', async () => {
+    const g = await t.grupoPronto();
+    const role = (await t.chamar('POST', `${g.base}/roles`, {}, g.token)).json.role;
+    const rb = `${g.base}/roles/${role.id}`;
+    await t.chamar('PATCH', rb, { servico: { modo: 'nenhum' } }, g.token);
+    await t.chamar('POST', `${rb}/itens`, { descricao: 'Rodada', totalCentavos: 12000 }, g.token);
+    await t.chamar('POST', `${rb}/resto-comum`, {}, g.token);
+    expect((await t.chamar('POST', `${rb}/fechar`, { decisoes: [] }, g.token)).status).toBe(200);
+    const r = await t.chamar('DELETE', rb, undefined, g.token);
+    expect(r.status).toBe(409);
+    expect(r.json.erro).toBe('role_com_cobranca');
+  });
+
+  it('rolê cancelado também pode ser excluído', async () => {
+    const { rb, token } = await cenario();
+    await t.chamar('POST', `${rb}/cancelar`, {}, token);
+    expect((await t.chamar('DELETE', rb, undefined, token)).status).toBe(200);
+  });
+});

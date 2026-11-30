@@ -16,6 +16,7 @@ export type TipoAtividade =
   | 'role_criado'
   | 'role_editado'
   | 'role_cancelado'
+  | 'role_excluido'
   | 'role_fechado'
   | 'role_reaberto'
   | 'participante_adicionado'

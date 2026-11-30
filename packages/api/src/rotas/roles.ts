@@ -4,7 +4,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { lerCorpo, membroObrigatorio, type Ambiente } from '../ambiente';
 import type { Executor } from '../db/cliente';
-import { itens, roleParticipantes, roles } from '../db/schema';
+import { cobrancas, envios, itens, lancamentos, roleParticipantes, roles, sessoes } from '../db/schema';
 import { registrarAtividade } from '../dominio/atividades';
 import { itensDoRole, membroDoGrupo, membrosDoGrupo, participantesDoRole, roleDoGrupo } from '../dominio/carregar';
 import {
@@ -12,11 +12,12 @@ import {
   configDivisaoInicial,
   divisaoDoRole,
   exigirAberto,
+  exigirAdminDoRole,
   nomePadraoRole,
   roleCompleto,
   tocarRole,
 } from '../dominio/roles';
-import { invalido } from '../erros';
+import { conflito, invalido } from '../erros';
 import { trazerPessoa } from '../dominio/pessoas';
 import { sortearPin } from '../dominio/senhas';
 import { hashPin } from '../seguranca/pin';
@@ -320,6 +321,32 @@ rotasRoles.post('/:roleId/cancelar', async (c) => {
   await db.update(roles).set({ status: 'cancelado' }).where(eq(roles.id, role.id));
   await tocarRole(db, role.id);
   await registrarAtividade(db, { grupoId: grupo.id, membroId: eu.id, tipo: 'role_cancelado', dados: { roleId: role.id, nome: role.nome } });
+  return c.json({ ok: true });
+});
+
+/**
+ * Excluir o rolê de vez (só quem criou). Rolê que já gerou cobrança ou
+ * lançamento não sai: apagar mexeria nos saldos da galera (aí é cancelar).
+ */
+rotasRoles.delete('/:roleId', async (c) => {
+  const { db } = c.get('deps');
+  const grupo = c.get('grupo');
+  const eu = membroObrigatorio(c);
+  const role = await roleDoGrupo(db, grupo.id, c.req.param('roleId'));
+  exigirAdminDoRole(role, eu.id);
+  const [[cobranca], [lancamento]] = await Promise.all([
+    db.select({ id: cobrancas.id }).from(cobrancas).where(eq(cobrancas.roleId, role.id)).limit(1),
+    db.select({ id: lancamentos.id }).from(lancamentos).where(eq(lancamentos.roleId, role.id)).limit(1),
+  ]);
+  if (cobranca || lancamento) {
+    throw conflito('role_com_cobranca', 'Esse rolê já gerou cobranças, então não dá pra excluir (mexeria nos saldos). Dá pra reabrir ou cancelar.');
+  }
+  await db.transaction(async (tx) => {
+    await tx.delete(envios).where(eq(envios.roleId, role.id));
+    await tx.delete(sessoes).where(eq(sessoes.roleId, role.id));
+    await tx.delete(roles).where(eq(roles.id, role.id));
+    await registrarAtividade(tx, { grupoId: grupo.id, membroId: eu.id, tipo: 'role_excluido', dados: { nome: role.nome } });
+  });
   return c.json({ ok: true });
 });
 
