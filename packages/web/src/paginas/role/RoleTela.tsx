@@ -144,6 +144,9 @@ export function RoleTela() {
           <span className="sobre">{r.local ?? 'rolê'}</span>
           {r.nome}
         </h1>
+        <Link to={`/g/${slug}/r/${roleId}/pedido`} className="botao botao--icone" aria-label="Pedido da mesa" title="Pedido da mesa">
+          <Icone nome="cardapio" />
+        </Link>
         <button className="botao botao--icone" onClick={() => setQuemFoi(true)} aria-label="Quem foi">
           <Icone nome="galera" />
         </button>
@@ -169,6 +172,9 @@ export function RoleTela() {
             <Icone nome="camera" tam={26} /> Tirar foto
           </button>
           {!grupo.data.recursos.leituraComanda && <span className="mini">A leitura da comanda está desligada neste servidor.</span>}
+          <Link to={`/g/${slug}/r/${roleId}/pedido`} className="botao botao--texto">
+            <Icone nome="cardapio" tam={20} /> ainda vão pedir? faz o pedido da mesa
+          </Link>
         </section>
       ) : (
         <section style={{ display: 'grid' }}>

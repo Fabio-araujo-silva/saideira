@@ -45,7 +45,7 @@ function GrupoComSessao({ slug }: { slug: string }) {
   if (!grupo.data.eu) return <QuemSouEu slug={slug} />;
 
   // No rolê aberto a barra de ação ocupa o lugar das abas.
-  const semAbas = /\/r\/[^/]+(\/(fechar|enviar))?$/.test(local.pathname) || local.pathname.endsWith('/novo-role');
+  const semAbas = /\/r\/[^/]+(\/(fechar|enviar|pedido))?$/.test(local.pathname) || local.pathname.endsWith('/novo-role');
 
   return (
     <>

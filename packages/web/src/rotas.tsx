@@ -16,6 +16,7 @@ import { PortaoConta } from './paginas/PortaoConta';
 import { RoleTela } from './paginas/role/RoleTela';
 import { Roles } from './paginas/Roles';
 import { Saldos } from './paginas/Saldos';
+import { Pedido } from './paginas/pedido/Pedido';
 
 export const roteador = createBrowserRouter([
   // abertos: a página do Pix de quem recebe e o painel do patrão
@@ -36,6 +37,7 @@ export const roteador = createBrowserRouter([
           { path: 'roles', element: <Roles /> },
           { path: 'novo-role', element: <NovoRole /> },
           { path: 'r/:roleId', element: <RoleTela /> },
+          { path: 'r/:roleId/pedido', element: <Pedido /> },
           { path: 'r/:roleId/fechar', element: <Fechar /> },
           { path: 'r/:roleId/enviar', element: <Enviar /> },
           { path: 'saldos', element: <Saldos /> },
