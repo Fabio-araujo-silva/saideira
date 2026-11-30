@@ -1,4 +1,4 @@
-import { Fracao, normalizarPorcoes, type Porcao } from '@saideira/nucleo';
+import { emojiDoItem, Fracao, normalizarPorcoes, type Porcao } from '@saideira/nucleo';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -74,6 +74,7 @@ rotasComanda.post('/comandas', async (c) => {
         roleId: role.id,
         comandaId: principal,
         descricao: i.descricao,
+        emoji: i.emoji ?? emojiDoItem(i.descricao, i.tipo),
         quantidade: i.quantidade,
         valorUnitarioCentavos: i.valorUnitarioCentavos,
         totalCentavos: i.totalCentavos,

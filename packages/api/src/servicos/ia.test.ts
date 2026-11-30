@@ -6,10 +6,10 @@ const leituraBase = {
   legivel: true,
   estabelecimento: 'Bar do Zé',
   itens: [
-    { descricao: 'Chopp 300ml', quantidade: 3, valor_unitario: 9.9, valor_total: 29.7, tipo: 'consumo' as const, incide_servico: true },
-    { descricao: 'Porção de fritas', quantidade: 1, valor_unitario: 32, valor_total: 32, tipo: 'consumo' as const, incide_servico: true },
-    { descricao: 'Couvert', quantidade: 2, valor_unitario: 15, valor_total: 30, tipo: 'couvert' as const, incide_servico: true },
-    { descricao: 'Cortesia', quantidade: 1, valor_unitario: null, valor_total: 5, tipo: 'desconto' as const, incide_servico: true },
+    { descricao: 'Chopp 300ml', emoji: '🍺', quantidade: 3, valor_unitario: 9.9, valor_total: 29.7, tipo: 'consumo' as const, incide_servico: true },
+    { descricao: 'Porção de fritas', emoji: 'fritas', quantidade: 1, valor_unitario: 32, valor_total: 32, tipo: 'consumo' as const, incide_servico: true },
+    { descricao: 'Couvert', emoji: '🎸', quantidade: 2, valor_unitario: 15, valor_total: 30, tipo: 'couvert' as const, incide_servico: true },
+    { descricao: 'Cortesia', emoji: '', quantidade: 1, valor_unitario: null, valor_total: 5, tipo: 'desconto' as const, incide_servico: true },
   ],
   subtotal: 86.7,
   servico_percentual: 10,
@@ -26,6 +26,11 @@ describe('paraComandaLida', () => {
     expect(r.itens[3]).toMatchObject({ tipo: 'desconto', totalCentavos: -500, incideServico: false });
     expect(r.servicoCentavos).toBe(617);
     expect(r.problemas).toEqual([]);
+  });
+
+  it('usa o emoji da IA e, se ela mandar texto ou vazio, escolhe pelo nome', () => {
+    const r = paraComandaLida(leituraBase);
+    expect(r.itens.map((i) => i.emoji)).toEqual(['🍺', '🍟', '🎸', '🏷️']);
   });
 
   it('aponta quando a soma não fecha com o impresso', () => {

@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
-import { conferirComanda, lerReais, type Centavos, type Porcao, type ProblemaComanda, type TipoItem } from '@saideira/nucleo';
+import { conferirComanda, emojiDoItem, emojiValido, lerReais,type Centavos, type Porcao, type ProblemaComanda, type TipoItem } from '@saideira/nucleo';
 import { z } from 'zod';
 import { ErroApi } from '../erros';
 
@@ -15,6 +15,8 @@ export interface ImagemComanda {
 
 export interface ItemLidoIa {
   descricao: string;
+  /** Emoji escolhido pela IA (ou pelo nome, se ela mandar algo que não é emoji). */
+  emoji?: string | null;
   quantidade: number;
   valorUnitarioCentavos: Centavos | null;
   totalCentavos: Centavos;
@@ -87,6 +89,7 @@ const EsquemaComanda = z.object({
   itens: z.array(
     z.object({
       descricao: z.string().describe('nome do item como uma pessoa diria, sem códigos internos'),
+      emoji: z.string().describe('UM emoji que represente o item, ex.: 💧 água, 🍺 chopp, 🍟 fritas'),
       quantidade: z.number(),
       valor_unitario: z.number().nullable().describe('em reais, ex.: 12.9'),
       valor_total: z.number().describe('em reais; negativo para desconto'),
@@ -130,6 +133,7 @@ Extraia cada linha de consumo exatamente como cobrada. Regras:
 - "quantidade" é o número de unidades da linha (ex.: "3 CHOPP 300ML 29,70" → quantidade 3, valor_unitario 9.90, valor_total 29.70). Se só houver o total da linha, valor_unitario = null.
 - Linhas repetidas do mesmo item são linhas separadas; não some por conta própria.
 - Descrição legível e curta: expanda abreviações óbvias ("PORC FRITAS" → "Porção de fritas", "REFRI LT" → "Refrigerante lata"), mantenha tamanhos e sabores.
+- "emoji": um único emoji que lembre o item (💧 água, 🍺 chopp/cerveja, 🍹 caipirinha, 🥃 dose, 🥤 refrigerante, 🧃 suco, 🍟 fritas, 🐟 peixe, 🍗 frango, 🥩 carne/espeto, 🥟 pastel, 🎵 couvert, 🏷️ desconto). Na dúvida, 🍽️.
 - Couvert artístico/couvert: tipo "couvert", incide_servico = false.
 - Descontos, cortesias e "-": tipo "desconto", valor_total negativo, incide_servico = false.
 - Taxa de serviço (10%, "serviço", "gorjeta") NÃO é item: preencha servico_percentual e/ou servico_valor.
@@ -273,8 +277,10 @@ export function paraComandaLida(saida: z.infer<typeof EsquemaComanda>): Omit<Com
     .map((i) => {
       const total = lerReais(i.valor_total) ?? 0;
       const tipo: TipoItem = i.tipo === 'desconto' || total < 0 ? 'desconto' : i.tipo;
+      const descricao = i.descricao.trim() || 'Item';
       return {
-        descricao: i.descricao.trim() || 'Item',
+        descricao,
+        emoji: emojiValido(i.emoji) ?? emojiDoItem(descricao, tipo),
         quantidade: i.quantidade > 0 ? i.quantidade : 1,
         valorUnitarioCentavos: centavos(i.valor_unitario),
         totalCentavos: tipo === 'desconto' ? -Math.abs(total) : total,

@@ -1,4 +1,4 @@
-import { normalizarPorcoes, tocarComPincel } from '@saideira/nucleo';
+import { emojiDoItem, normalizarPorcoes, tocarComPincel } from '@saideira/nucleo';
 import { and, eq, isNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
@@ -121,6 +121,7 @@ async function conta(db: Executor, role: Role, eu: string | null, admin: boolean
     itens: lista.map((i) => ({
       id: i.id,
       descricao: i.descricao,
+      emoji: i.emoji ?? emojiDoItem(i.descricao, i.tipo),
       quantidade: Number(i.quantidade),
       totalCentavos: i.totalCentavos,
       tipo: i.tipo,

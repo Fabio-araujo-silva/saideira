@@ -1,4 +1,4 @@
-import { Fracao, lerReais, normalizarPorcoes, restoParaTodos, type Porcao } from '@saideira/nucleo';
+import { emojiDoItem, Fracao, lerReais, normalizarPorcoes, restoParaTodos, type Porcao } from '@saideira/nucleo';
 import { and, eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -72,6 +72,7 @@ rotasItens.post('/itens', async (c) => {
   await db.insert(itens).values({
     roleId: role.id,
     descricao: corpo.descricao,
+    emoji: emojiDoItem(corpo.descricao, corpo.tipo),
     quantidade: corpo.quantidade,
     totalCentavos: totalDaLinha(corpo),
     valorUnitarioCentavos: corpo.valorUnitarioCentavos ?? null,
@@ -120,7 +121,11 @@ rotasItens.patch('/itens/:itemId', async (c) => {
   await db
     .update(itens)
     .set({
+      // Renomeou ou mudou o tipo? O emoji acompanha o nome novo.
       ...(corpo.descricao ? { descricao: corpo.descricao } : {}),
+      ...((corpo.descricao && corpo.descricao !== item.descricao) || tipo !== item.tipo
+        ? { emoji: emojiDoItem(corpo.descricao ?? item.descricao, tipo) }
+        : {}),
       quantidade,
       totalCentavos,
       ...(corpo.valorUnitarioCentavos !== undefined ? { valorUnitarioCentavos: corpo.valorUnitarioCentavos } : {}),

@@ -230,6 +230,8 @@ export const itens = pgTable(
       .references(() => roles.id, { onDelete: 'cascade' }),
     comandaId: uuid('comanda_id').references(() => comandas.id, { onDelete: 'set null' }),
     descricao: text('descricao').notNull(),
+    /** Emoji ao lado do nome; escolhido pela IA na leitura ou pelo nome (nucleo/emojiDoItem). */
+    emoji: text('emoji'),
     quantidade: numeric('quantidade', { precision: 12, scale: 3, mode: 'number' }).notNull().default(1),
     valorUnitarioCentavos: integer('valor_unitario_centavos'),
     totalCentavos: integer('total_centavos').notNull(),

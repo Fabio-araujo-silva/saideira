@@ -49,6 +49,26 @@ describe('foto da comanda', () => {
     expect(r.json.comandas[0].status).toBe('lida');
   });
 
+  it('cada item vem com emoji: o da IA, ou pelo nome se ela não mandar um válido', async () => {
+    const g = await t.grupoPronto();
+    const role = (await t.chamar('POST', `${g.base}/roles`, {}, g.token)).json.role;
+    t.ia.lerComanda.mockResolvedValueOnce({
+      ...leitura,
+      itens: [{ ...leitura.itens[0]!, emoji: '🍻' }, { ...leitura.itens[1]!, emoji: null }],
+    });
+    const r = await t.chamar('POST', `${g.base}/roles/${role.id}/comandas`, { imagens: [foto] }, g.token);
+    expect(r.json.itens.map((i: { emoji: string }) => i.emoji)).toEqual(['🍻', '🍟']);
+  });
+
+  it('item digitado ganha emoji pelo nome, e renomear troca o emoji', async () => {
+    const { rb, token } = await roleComComanda();
+    const criado = await t.chamar('POST', `${rb}/itens`, { descricao: 'Água com gás', totalCentavos: 600 }, token);
+    const agua = criado.json.itens.find((i: { descricao: string }) => i.descricao === 'Água com gás');
+    expect(agua.emoji).toBe('💧');
+    const editado = await t.chamar('PATCH', `${rb}/itens/${agua.id}`, { descricao: 'Dose de cachaça' }, token);
+    expect(editado.json.itens.find((i: { id: string }) => i.id === agua.id).emoji).toBe('🥃');
+  });
+
   it('a foto fica guardada e só abre com sessão', async () => {
     const { rb, token, r } = await roleComComanda();
     const url = `${rb}/comandas/${r.json.comandas[0].id}/imagem`;

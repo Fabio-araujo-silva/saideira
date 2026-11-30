@@ -2,6 +2,7 @@ import {
   calcularDivisao,
   calcularServicoTotal,
   conferirComanda,
+  emojiDoItem,
   fracaoLegivel,
   type ConfigDivisao,
   type ResultadoDivisao,
@@ -110,6 +111,8 @@ export function apresentarItem(i: Item) {
   return {
     id: i.id,
     descricao: i.descricao,
+    // Itens de antes do emoji (ou sem um) ganham pelo nome.
+    emoji: i.emoji ?? emojiDoItem(i.descricao, i.tipo),
     quantidade: Number(i.quantidade),
     valorUnitarioCentavos: i.valorUnitarioCentavos,
     totalCentavos: i.totalCentavos,
