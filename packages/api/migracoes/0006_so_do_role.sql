@@ -1,0 +1,1 @@
+ALTER TABLE "membros" ADD COLUMN "so_do_role" boolean DEFAULT false NOT NULL;

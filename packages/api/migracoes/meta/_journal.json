@@ -43,6 +43,13 @@
       "when": 1796045423496,
       "tag": "0005_pin_pessoal",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796046103701,
+      "tag": "0006_so_do_role",
+      "breakpoints": true
     }
   ]
 }

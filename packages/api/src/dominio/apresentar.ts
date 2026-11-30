@@ -16,6 +16,7 @@ export function apresentarMembro(m: Membro, comMercadoPago = false) {
     nomePix: m.nomePix,
     email: m.email,
     ativo: m.ativo,
+    soDoRole: m.soDoRole,
     mercadoPagoConectado: comMercadoPago,
   };
 }

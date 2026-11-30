@@ -6,7 +6,8 @@ import { gerarToken, hashToken } from '../seguranca/tokens';
 /**
  * O número como login. Os grupos de um número vêm de dois lugares:
  * 1. o que ele fez com o número (criou o grupo, disse "sou eu" num membro);
- * 2. ter o número cadastrado como membro de algum grupo (a galera cadastrou).
+ * 2. ter o número cadastrado como membro de algum grupo (a galera cadastrou);
+ *    quem só foi trazido pra um rolê (soDoRole) não ganha o grupo inteiro.
  * Se ele saiu de um grupo, aquele grupo não volta sozinho por nenhum dos dois.
  */
 
@@ -47,7 +48,7 @@ export async function gruposDoNumero(db: Executor, telefone: string): Promise<Gr
     db
       .select({ id: membros.id, grupoId: membros.grupoId, criadoEm: membros.criadoEm })
       .from(membros)
-      .where(and(eq(membros.telefone, telefone), eq(membros.ativo, true))),
+      .where(and(eq(membros.telefone, telefone), eq(membros.ativo, true), eq(membros.soDoRole, false))),
   ]);
   const porGrupo = new Map<string, string | null>();
   // Cadastrado pela galera (o mais antigo, se aparecer duas vezes no mesmo grupo).

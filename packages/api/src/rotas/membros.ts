@@ -19,7 +19,15 @@ rotasMembros.post('/', async (c) => {
   const eu = membroObrigatorio(c);
   const corpo = await lerCorpo(c, EsquemaDadosMembro);
   const dados = normalizarDadosMembro(corpo);
-  const cores = (await membrosDoGrupo(db, grupo.id)).map((m) => m.cor);
+  const lista = await membrosDoGrupo(db, grupo.id);
+  // Já veio de outro grupo pra algum rolê? Agora entra na galera de vez.
+  const soDoRole = dados.telefone ? lista.find((m) => m.soDoRole && m.telefone === dados.telefone) : undefined;
+  if (soDoRole) {
+    const [promovido] = await db.update(membros).set({ ...dados, nome: corpo.nome, soDoRole: false }).where(eq(membros.id, soDoRole.id)).returning();
+    await registrarAtividade(db, { grupoId: grupo.id, membroId: eu.id, tipo: 'membro_criado', dados: { membroId: promovido!.id, nome: promovido!.nome } });
+    return c.json({ membro: apresentarMembro(promovido!) }, 201);
+  }
+  const cores = lista.map((m) => m.cor);
   try {
     const [novo] = await db
       .insert(membros)

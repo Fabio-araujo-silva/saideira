@@ -87,6 +87,8 @@ export const membros = pgTable(
     cor: integer('cor').notNull().default(30),
     emoji: text('emoji'),
     ativo: boolean('ativo').notNull().default(true),
+    /** Veio de outro grupo só pra um rolê: entra na conta, mas não aparece na galera. */
+    soDoRole: boolean('so_do_role').notNull().default(false),
     criadoPor: uuid('criado_por'),
     criadoEm: criadoEm(),
     removidoEm: timestamp('removido_em', { withTimezone: true }),

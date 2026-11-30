@@ -17,6 +17,7 @@ import {
   tocarRole,
 } from '../dominio/roles';
 import { invalido } from '../erros';
+import { trazerPessoa } from '../dominio/pessoas';
 import { sortearPin } from '../dominio/senhas';
 import { hashPin } from '../seguranca/pin';
 import { gerarSlug } from '../seguranca/tokens';
@@ -51,7 +52,7 @@ async function historicoPresenca(db: Executor, grupoId: string) {
 rotasRoles.get('/sugestao-participantes', async (c) => {
   const { db, agora } = c.get('deps');
   const grupo = c.get('grupo');
-  const membros = await membrosDoGrupo(db, grupo.id);
+  const membros = (await membrosDoGrupo(db, grupo.id)).filter((m) => !m.soDoRole);
   const sugestoes = sugerirParticipantes({
     membros: membros.map((m) => m.id),
     historico: await historicoPresenca(db, grupo.id),
@@ -117,7 +118,7 @@ rotasRoles.post('/', async (c) => {
     participantes = [...new Set(corpo.participantes)].filter((id) => validos.has(id));
   } else {
     participantes = sugerirParticipantes({
-      membros: membros.map((m) => m.id),
+      membros: membros.filter((m) => !m.soDoRole).map((m) => m.id),
       historico: await historicoPresenca(db, grupo.id),
       agora: agora(),
       criadorId: eu.id,
@@ -229,7 +230,24 @@ rotasRoles.post('/:roleId/participantes', async (c) => {
   const eu = membroObrigatorio(c);
   const role = await roleDoGrupo(db, grupo.id, c.req.param('roleId'));
   exigirAberto(role);
-  const { membroIds } = await lerCorpo(c, z.object({ membroIds: z.array(z.uuid()).min(1) }));
+  const corpo = await lerCorpo(
+    c,
+    z
+      .object({
+        membroIds: z.array(z.uuid()).default([]),
+        /** Gente de outros grupos do mesmo número: entra só neste rolê. */
+        pessoas: z.array(z.uuid()).max(30).default([]),
+      })
+      .refine((b) => b.membroIds.length + b.pessoas.length > 0, 'Escolhe alguém.'),
+  );
+  const membroIds = [...corpo.membroIds];
+  if (corpo.pessoas.length > 0) {
+    const conta = c.get('conta');
+    if (!conta) throw invalido('Chamar gente de outro grupo precisa entrar com o número.');
+    for (const origemId of corpo.pessoas) {
+      membroIds.push(await trazerPessoa(db, { telefoneConta: conta.telefone, grupoId: grupo.id, origemId, criadoPor: eu.id }));
+    }
+  }
   const atuais = await participantesDoRole(db, role.id);
   const ja = new Set(atuais.map((p) => p.membroId));
   const ativos = new Set((await membrosDoGrupo(db, grupo.id)).map((m) => m.id));
