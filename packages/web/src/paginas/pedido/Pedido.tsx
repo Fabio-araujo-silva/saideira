@@ -50,6 +50,8 @@ export function Pedido() {
   const fechadas = rodadas.filter((x) => x.status === 'fechada').reverse();
   const rodadaVendo = rodadas.find((x) => x.id === vendo);
   const temIa = grupo.data.recursos.leituraComanda;
+  // O áudio é de quem criou o rolê (os outros corrigem na mão).
+  const souAdmin = !r.criadoPor || r.criadoPor === grupo.data.eu?.id;
 
   const fotos = (lista: FileList | null) => {
     if (!lista?.length) return;
@@ -143,6 +145,7 @@ export function Pedido() {
           itens={cardapio ?? []}
           novos={revisando?.novos ?? null}
           transcricao={Boolean(grupo.data.recursos.transcricao)}
+          comVoz={souAdmin && temIa}
           aoMudar={guardar}
           aoMaisFotos={() => inputFoto.current?.click()}
           aoPronto={() => setRevisando(null)}
@@ -159,7 +162,7 @@ export function Pedido() {
           <button className="botao botao--chope botao--grande" onClick={() => inputFoto.current?.click()} disabled={!temIa}>
             <Icone nome="camera" tam={26} /> Tirar foto do cardápio
           </button>
-          {grupo.data.recursos.leituraComanda && (
+          {temIa && souAdmin && (
             <Microfone
               slug={slug}
               roleId={roleId}

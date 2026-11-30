@@ -19,6 +19,7 @@ export function RevisarCardapio({
   itens,
   novos,
   transcricao,
+  comVoz,
   aoMudar,
   aoMaisFotos,
   aoPronto,
@@ -29,6 +30,8 @@ export function RevisarCardapio({
   /** Quantos itens a última leitura trouxe (null = só revisando). */
   novos: number | null;
   transcricao: boolean;
+  /** Áudio só pra quem criou o rolê. */
+  comVoz: boolean;
   aoMudar: (estado: EstadoPedido) => void;
   aoMaisFotos: () => void;
   aoPronto: () => void;
@@ -99,10 +102,11 @@ export function RevisarCardapio({
           {novos != null ? `Li ${novos} ${novos === 1 ? 'item' : 'itens'}.` : `${itens.length} ${itens.length === 1 ? 'item' : 'itens'} no cardápio.`} Quer adicionar ou corrigir algo?
         </p>
         <p className="mini" style={{ margin: '4px 0 0' }}>
-          Toca no item pra corrigir, ou fala: “tira a coca, põe esfiha de frango 6,50”.
+          {comVoz ? 'Toca no item pra corrigir, ou fala: “tira a coca, põe esfiha de frango 6,50”.' : 'Toca no item pra corrigir.'}
         </p>
       </div>
 
+      {comVoz && (
       <Microfone
         slug={slug}
         roleId={roleId}
@@ -124,6 +128,7 @@ export function RevisarCardapio({
           },
         }}
       />
+      )}
 
       {secoesDoCardapio(itens).map((g) => (
         <div key={g.secao ?? ''} className="coluna" style={{ gap: 0 }}>

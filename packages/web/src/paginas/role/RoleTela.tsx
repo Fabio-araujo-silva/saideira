@@ -133,6 +133,8 @@ export function RoleTela() {
   const nomesSemServico = participantes.filter((id) => semServico.has(id)).map((id) => membros.get(id)?.nome.split(' ')[0] ?? '?');
   const partePessoa = vendoPessoa ? divisao?.partes.find((p) => p.membroId === vendoPessoa) : undefined;
   const membroPessoa = vendoPessoa ? membros.get(vendoPessoa) : undefined;
+  // Áudio e sugestão são de quem criou o rolê; o resto marca tocando nos itens.
+  const souAdmin = !r.criadoPor || r.criadoPor === grupo.data.eu?.id;
 
   return (
     <main className="pagina" style={{ paddingBottom: 240 }}>
@@ -237,14 +239,20 @@ export function RoleTela() {
             })}
           </div>
           {faltam > 0 ? (
-            <div className="barra-acoes">
-              <span />
-              <Microfone slug={slug} roleId={roleId} aoAntes={salvarAgora} transcricao={grupo.data.recursos.transcricao} />
-              {grupo.data.recursos.leituraComanda ? <Palpite slug={slug} roleId={roleId} aoAntes={salvarAgora} /> : <span />}
-            </div>
+            souAdmin ? (
+              <div className="barra-acoes">
+                <span />
+                <Microfone slug={slug} roleId={roleId} aoAntes={salvarAgora} transcricao={grupo.data.recursos.transcricao} />
+                {grupo.data.recursos.leituraComanda ? <Palpite slug={slug} roleId={roleId} aoAntes={salvarAgora} /> : <span />}
+              </div>
+            ) : (
+              <p className="mini" style={{ margin: 0, textAlign: 'center' }}>
+                toca nos itens pra dizer de quem é
+              </p>
+            )
           ) : (
             <div className="linha" style={{ gap: 12 }}>
-              <Microfone slug={slug} roleId={roleId} aoAntes={salvarAgora} transcricao={grupo.data.recursos.transcricao} compacto />
+              {souAdmin && <Microfone slug={slug} roleId={roleId} aoAntes={salvarAgora} transcricao={grupo.data.recursos.transcricao} compacto />}
               <button className="botao botao--chope botao--grande" style={{ flex: 1 }} onClick={() => void irFechar()} disabled={salvando}>
                 Fechar a conta <Icone nome="seguir" />
               </button>
