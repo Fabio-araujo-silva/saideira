@@ -10,6 +10,7 @@ import { Carregando } from '../componentes/Controles';
 import { vibrar } from '../util/formato';
 import { senhaAleatoria } from './NovoRoleRapido';
 import { Icone } from '../componentes/Icone';
+import { OutrosGrupos, usePessoasDeOutrosGrupos } from '../componentes/OutrosGrupos';
 
 /**
  * Criar rolê em dois toques: a galera de sempre já vem marcada (pela
@@ -28,6 +29,9 @@ export function NovoRole() {
   const [local, setLocal] = useState('');
   const [senha, setSenha] = useState(senhaAleatoria);
   const [criando, setCriando] = useState(false);
+  /** Gente de outros grupos chamada só pra este rolê. */
+  const [deFora, setDeFora] = useState<Set<string>>(new Set());
+  const pessoasDeFora = usePessoasDeOutrosGrupos(grupo.data?.membros ?? []);
   const navegar = useNavigate();
   const avisos = useAvisos();
   const cliente = useQueryClient();
@@ -41,13 +45,17 @@ export function NovoRole() {
 
   if (!grupo.data || !sugestao.data || !marcados) return <Carregando />;
   const ordem = sugestao.data.sugestoes.map((s) => s.membroId);
-  const membros = [...grupo.data.membros].sort((a, b) => ordem.indexOf(a.id) - ordem.indexOf(b.id));
+  const membros = grupo.data.membros.filter((m) => !m.soDoRole).sort((a, b) => ordem.indexOf(a.id) - ordem.indexOf(b.id));
   const euId = grupo.data.eu?.id;
 
   const criar = async () => {
     setCriando(true);
     try {
-      const r = await api<RoleCompleto>('POST', `/api/grupos/${slug}/roles`, { slug, corpo: { nome: nome.trim() || undefined, local: local.trim() || null, pin: senha, participantes: [...marcados] } });
+      let r = await api<RoleCompleto>('POST', `/api/grupos/${slug}/roles`, { slug, corpo: { nome: nome.trim() || undefined, local: local.trim() || null, pin: senha, participantes: [...marcados] } });
+      if (deFora.size > 0) {
+        r = await api<RoleCompleto>('POST', `/api/grupos/${slug}/roles/${r.role.id}/participantes`, { slug, corpo: { pessoas: [...deFora] } });
+        void cliente.invalidateQueries({ queryKey: chaves.grupo(slug) });
+      }
       cliente.setQueryData(chaves.role(slug, r.role.id), r);
       void cliente.invalidateQueries({ queryKey: chaves.roles(slug) });
       navegar(`/g/${slug}/r/${r.role.id}`, { replace: true });
@@ -67,7 +75,7 @@ export function NovoRole() {
       </header>
 
       <section className="secao">
-        <h2>Quem tá na mesa? ({marcados.size})</h2>
+        <h2>Quem tá na mesa? ({marcados.size + deFora.size})</h2>
         <div className="quadro cartao linha" style={{ flexWrap: 'wrap', gap: 8 }}>
           {membros.map((m) => {
             const ativo = marcados.has(m.id);
@@ -96,6 +104,19 @@ export function NovoRole() {
             <Icone nome="mais" tam={20} /> alguém novo
           </Link>
         </div>
+        <OutrosGrupos
+          pessoas={pessoasDeFora}
+          marcadas={deFora}
+          aoTocar={(p) => {
+            vibrar();
+            setDeFora((s) => {
+              const novo = new Set(s);
+              if (novo.has(p.id)) novo.delete(p.id);
+              else novo.add(p.id);
+              return novo;
+            });
+          }}
+        />
         <p className="mini" style={{ padding: '0 4px' }}>
           Já marquei quem costuma vir. Dá pra tirar e pôr gente depois também.
         </p>

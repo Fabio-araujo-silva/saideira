@@ -9,6 +9,7 @@ import { Avatar } from '../../componentes/Avatar';
 import { useAvisos } from '../../componentes/Avisos';
 import { BarraFixa, Carregando, CopoAmericano, Folha } from '../../componentes/Controles';
 import { Icone } from '../../componentes/Icone';
+import { OutrosGrupos, usePessoasDeOutrosGrupos } from '../../componentes/OutrosGrupos';
 import { prepararFoto } from '../../util/imagem';
 import { reais } from '../../util/formato';
 import { ConviteRole } from './ConviteRole';
@@ -357,7 +358,20 @@ function QuemFoi({
   aoCancelar: () => Promise<void>;
 }) {
   const avisos = useAvisos();
+  const cliente = useQueryClient();
   const noRole = new Set(dados.participantes.map((p) => p.membroId));
+  // Galera do grupo + quem veio de outro grupo e está neste rolê.
+  const visiveis = membros.filter((m) => !m.soDoRole || noRole.has(m.id));
+  const deFora = usePessoasDeOutrosGrupos(membros.filter((m) => !m.soDoRole || noRole.has(m.id)));
+  const chamar = async (pessoaId: string) => {
+    try {
+      const r = await api<RoleCompleto>('POST', `/api/grupos/${slug}/roles/${roleId}/participantes`, { slug, corpo: { pessoas: [pessoaId] } });
+      await cliente.invalidateQueries({ queryKey: chaves.grupo(slug) });
+      aoAtualizar(r);
+    } catch (e) {
+      avisos.erro(e);
+    }
+  };
   const alternar = async (m: Membro) => {
     try {
       const r = noRole.has(m.id)
@@ -371,13 +385,14 @@ function QuemFoi({
   return (
     <div className="coluna">
       <div className="linha" style={{ flexWrap: 'wrap', gap: 8 }}>
-        {membros.map((m) => (
+        {visiveis.map((m) => (
           <button key={m.id} className="chip" aria-pressed={noRole.has(m.id)} onClick={() => void alternar(m)}>
             <Avatar membro={m} tam={30} />
             {m.nome}
           </button>
         ))}
       </div>
+      <OutrosGrupos pessoas={deFora} aoTocar={(p) => void chamar(p.id)} />
       <p className="mini">Tirar alguém do rolê não tira do grupo. Os itens que eram só dele voltam a ficar sem dono.</p>
       <Link to={`/g/${slug}/galera`} className="botao">
         <Icone nome="mais" /> Cadastrar alguém novo
