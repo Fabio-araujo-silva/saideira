@@ -3,8 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Comanda de teste · Saideira</title>
+    <title>Comandas de teste · Saideira</title>
     <style>
+      @font-face {
+        font-family: 'Patrick Hand';
+        src: url('/fontes/patrick-hand.woff2') format('woff2');
+        font-display: swap;
+      }
       :root {
         color-scheme: dark;
       }
@@ -26,7 +31,7 @@
       }
       p {
         margin: 0;
-        max-width: 520px;
+        max-width: 560px;
         text-align: center;
         color: rgba(243, 239, 228, 0.72);
         font-size: 1.05rem;
@@ -52,10 +57,15 @@
         display: inline-flex;
         align-items: center;
       }
-      button.principal {
+      button.principal,
+      .abas button[aria-pressed='true'] {
         background: #f6d66b;
         border-color: #f6d66b;
         color: #17211c;
+      }
+      .abas button {
+        min-height: 40px;
+        font-size: 1.05rem;
       }
       label {
         display: inline-flex;
@@ -69,7 +79,7 @@
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
       }
       .gabarito {
-        width: min(100%, 520px);
+        width: min(100%, 560px);
         font-size: 1rem;
         color: rgba(243, 239, 228, 0.72);
       }
@@ -85,8 +95,9 @@
     </style>
   </head>
   <body>
-    <h1>Comanda de teste</h1>
-    <p>Cada clique em "Nova comanda" sorteia outro boteco. No PC: baixe a imagem e use em "Tirar foto". No celular: fotografe a tela.</p>
+    <h1>Comandas de teste</h1>
+    <nav class="botoes abas" id="abas" aria-label="Modelo de comanda"></nav>
+    <p id="dica"></p>
 
     <div class="botoes">
       <button class="principal" id="nova">Nova comanda</button>
@@ -96,6 +107,7 @@
       <label><input type="checkbox" id="foto" checked /> cara de foto (torta, sombra)</label>
       <label><input type="checkbox" id="dificil" /> modo difícil (amassada, desbotada)</label>
     </div>
+    <p>No PC: baixe a imagem e use em "Tirar foto". No celular: fotografe a tela.</p>
 
     <canvas id="tela" width="760" height="1100" aria-label="Comanda fictícia"></canvas>
 
@@ -105,7 +117,21 @@
     </details>
 
     <script>
-      // Tudo fictício: bares, endereços e itens inventados para testar a leitura.
+      // Tudo fictício: bares, endereços, garçons e itens inventados para testar a leitura.
+      const MODELOS = {
+        termica: {
+          nome: 'Cupom térmico',
+          dica: 'Cupom de caixa: colunas certinhas, couvert sem serviço, às vezes desconto.',
+        },
+        manuscrita: {
+          nome: 'Bloquinho do garçom',
+          dica: 'Escrito à mão: chopp em palitinho, abreviação e item riscado que não conta.',
+        },
+        extrato: {
+          nome: 'Extrato do sistema',
+          dica: 'Extrato impresso: o mesmo item lançado várias vezes, taxa opcional e pagamento parcial já feito.',
+        },
+      };
       const BARES = [
         ['BAR DO ZE', 'R. das Acacias, 120 - Centro'],
         ['BOTECO DA ESQUINA', 'Av. Brasil, 2041 - Vila Nova'],
@@ -114,70 +140,157 @@
         ['BUTECO DO ALEMAO', 'R. Sete de Setembro, 455'],
         ['ESPETINHO DO TIAO', 'Av. Sao Carlos, 3300 - Lj 2'],
       ];
-      // [texto na comanda, nome por extenso, preço em centavos]
+      const GARCONS = ['Ricardo', 'Tião', 'Marcinha', 'Juninho', 'Cida', 'Paulão'];
+      // [no cupom, no bloquinho, nome por extenso, preço em centavos, bebida]
       const ITENS = [
-        ['CHOPP BRAHMA 300ML', 'Chopp Brahma 300ml', 990],
-        ['CHOPP PILSEN 500ML', 'Chopp Pilsen 500ml', 1490],
-        ['CERV ORIGINAL 600ML', 'Cerveja Original 600ml', 1890],
-        ['CERV HEINEKEN LN', 'Heineken long neck', 1290],
-        ['PORC FRITAS CHEDDAR', 'Porção de fritas com cheddar', 4290],
-        ['PORC FRITAS SIMPLES', 'Porção de fritas', 2990],
-        ['ISCA TILAPIA', 'Isca de tilápia', 5890],
-        ['CALABRESA ACEB', 'Calabresa acebolada', 3990],
-        ['BOLINHO BACALHAU 6UN', 'Bolinho de bacalhau (6 un)', 3600],
-        ['PASTEL CARNE', 'Pastel de carne', 900],
-        ['FRANGO A PASSARINHO', 'Frango a passarinho', 4590],
-        ['CAIPIRINHA LIMAO', 'Caipirinha de limão', 2200],
-        ['CAIPIROSKA MORANGO', 'Caipiroska de morango', 2600],
-        ['DOSE CACHACA', 'Dose de cachaça', 800],
-        ['REFRI LT COCA', 'Refrigerante lata Coca-Cola', 700],
-        ['REFRI LT GUARANA', 'Refrigerante lata Guaraná', 650],
-        ['AGUA S/ GAS', 'Água sem gás', 500],
-        ['SUCO LARANJA 500ML', 'Suco de laranja 500ml', 1100],
-        ['TORRESMO PORC', 'Porção de torresmo', 3200],
-        ['ESPETO CARNE', 'Espetinho de carne', 1200],
+        ['CHOPP BRAHMA 300ML', 'chopp brahma', 'Chopp Brahma 300ml', 990, true],
+        ['CHOPP PILSEN 500ML', 'chopp 500', 'Chopp Pilsen 500ml', 1490, true],
+        ['CERV ORIGINAL 600ML', 'original', 'Cerveja Original 600ml', 1890, true],
+        ['CERV HEINEKEN LN', 'heineken LN', 'Heineken long neck', 1290, true],
+        ['PORC FRITAS CHEDDAR', 'frita c/ cheddar', 'Porção de fritas com cheddar', 4290, false],
+        ['PORC FRITAS SIMPLES', 'fritas', 'Porção de fritas', 2990, false],
+        ['ISCA TILAPIA', 'isca tilápia', 'Isca de tilápia', 5890, false],
+        ['CALABRESA ACEB', 'calabresa', 'Calabresa acebolada', 3990, false],
+        ['BOLINHO BACALHAU 6UN', 'bolinho bacalhau', 'Bolinho de bacalhau (6 un)', 3600, false],
+        ['PASTEL CARNE', 'pastel carne', 'Pastel de carne', 900, false],
+        ['FRANGO A PASSARINHO', 'frango passarinho', 'Frango a passarinho', 4590, false],
+        ['CAIPIRINHA LIMAO', 'caipi limão', 'Caipirinha de limão', 2200, true],
+        ['CAIPIROSKA MORANGO', 'caipiroska morango', 'Caipiroska de morango', 2600, true],
+        ['DOSE CACHACA', 'dose pinga', 'Dose de cachaça', 800, true],
+        ['REFRI LT COCA', 'coca lata', 'Refrigerante lata Coca-Cola', 700, true],
+        ['REFRI LT GUARANA', 'guaraná lata', 'Refrigerante lata Guaraná', 650, true],
+        ['AGUA S/ GAS', 'água', 'Água sem gás', 500, true],
+        ['SUCO LARANJA 500ML', 'suco laranja', 'Suco de laranja 500ml', 1100, true],
+        ['TORRESMO PORC', 'torresmo', 'Porção de torresmo', 3200, false],
+        ['ESPETO CARNE', 'espeto carne', 'Espetinho de carne', 1200, false],
       ];
+      const FONTE_MAO = '"Patrick Hand", "Segoe Print", "Comic Sans MS", cursive';
+      const FONTE_SISTEMA = 'Arial, Helvetica, sans-serif';
 
       const tela = document.getElementById('tela');
       const ctx = tela.getContext('2d');
       const reais = (c) => (c / 100).toFixed(2).replace('.', ',');
       const sortear = (n) => Math.floor(Math.random() * n);
       const embaralhar = (l) => l.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+      const hhmm = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 
-      function gerar() {
-        const [nome, endereco] = BARES[sortear(BARES.length)];
-        const escolhidos = embaralhar(ITENS).slice(0, 5 + sortear(4));
-        const linhas = escolhidos.map(([texto, extenso, preco]) => {
-          const qtd = /CHOPP|CERV|REFRI|CAIPI|DOSE|PASTEL|ESPETO|AGUA/.test(texto) ? 1 + sortear(7) : 1 + sortear(2);
-          return { texto, extenso, preco, qtd, total: preco * qtd };
-        });
-        const pessoas = 3 + sortear(4);
-        const couvert = Math.random() < 0.5 ? { qtd: pessoas, preco: [1000, 1200, 1500][sortear(3)] } : null;
-        const desconto = Math.random() < 0.2 ? 500 * (1 + sortear(4)) : 0;
-        const consumo = linhas.reduce((s, l) => s + l.total, 0);
-        const servico = Math.random() < 0.85 ? Math.round(consumo * 0.1) : 0;
-        const subtotal = consumo + (couvert ? couvert.qtd * couvert.preco : 0) - desconto;
-        const total = subtotal + servico;
-        const mesa = 1 + sortear(30);
-        const agora = new Date();
-        return { nome, endereco, linhas, couvert, desconto, consumo, servico, subtotal, total, mesa, agora };
+      // ---------- dados ----------
+
+      /** Extrato: o mesmo item às vezes entra em 2–3 lançamentos, em horas diferentes. */
+      function lancar(linhas) {
+        const lista = [];
+        for (const l of linhas) {
+          let resta = l.qtd;
+          const partes = l.qtd >= 3 && Math.random() < 0.75 ? 2 + sortear(2) : 1;
+          for (let p = partes; p >= 1; p--) {
+            const q = p === 1 ? resta : 1 + sortear(resta - (p - 1));
+            resta -= q;
+            lista.push({ cod: l.cod, texto: l.cupom, qtd: q, preco: l.preco, total: q * l.preco });
+          }
+        }
+        const ordem = embaralhar(lista);
+        let t = 19 * 60 + sortear(60);
+        for (const x of ordem) {
+          t += 3 + sortear(20);
+          x.minuto = t;
+        }
+        return ordem;
       }
 
-      function desenhar(c) {
-        const foto = document.getElementById('foto').checked;
-        const dificil = document.getElementById('dificil').checked;
-        const W = tela.width;
-        const H = tela.height;
+      function gerar(modelo) {
+        const [nome, endereco] = BARES[sortear(BARES.length)];
+        const mistura = embaralhar(ITENS);
+        const escolhidos = mistura.slice(0, 5 + sortear(4));
+        const linhas = escolhidos.map(([cupom, bloco, extenso, preco, bebida]) => {
+          const qtd = bebida || /PASTEL|ESPETO/.test(cupom) ? 1 + sortear(7) : 1 + sortear(2);
+          const cod = 101 + ITENS.findIndex((i) => i[0] === cupom);
+          return { cupom, bloco, extenso, preco, bebida, qtd, total: preco * qtd, cod };
+        });
+        const c = {
+          modelo,
+          nome,
+          endereco,
+          linhas,
+          mesa: 1 + sortear(30),
+          numero: String(1000 + sortear(9000)),
+          garcom: GARCONS[sortear(GARCONS.length)],
+          agora: new Date(),
+          couvert: null,
+          desconto: 0,
+          temServico: false,
+          riscado: null,
+          palitos: [],
+          lancamentos: null,
+          pago: null,
+        };
+
+        if (modelo === 'termica') {
+          c.couvert = Math.random() < 0.5 ? { qtd: 3 + sortear(4), preco: [1000, 1200, 1500][sortear(3)] } : null;
+          c.desconto = Math.random() < 0.2 ? 500 * (1 + sortear(4)) : 0;
+          c.temServico = Math.random() < 0.85;
+        } else if (modelo === 'manuscrita') {
+          c.temServico = Math.random() < 0.7;
+          c.palitos = linhas.map((l) => l.bebida && l.qtd >= 2 && Math.random() < 0.75);
+          if (Math.random() < 0.65) {
+            const [, bloco, extenso, preco] = mistura[escolhidos.length];
+            const qtd = 1 + sortear(2);
+            c.riscado = { bloco, extenso, qtd, total: qtd * preco };
+          }
+        } else {
+          c.couvert = Math.random() < 0.4 ? { qtd: 2 + sortear(5), preco: [1000, 1500][sortear(2)] } : null;
+          c.temServico = true;
+          c.lancamentos = lancar(linhas);
+        }
+
+        c.consumo = linhas.reduce((s, l) => s + l.total, 0);
+        c.valorCouvert = c.couvert ? c.couvert.qtd * c.couvert.preco : 0;
+        c.servico = c.temServico ? Math.round(c.consumo * 0.1) : 0;
+        c.subtotal = c.consumo + c.valorCouvert - c.desconto;
+        c.total = c.subtotal + c.servico;
+
+        if (modelo === 'extrato' && Math.random() < 0.6) {
+          const valor = 5000 * (1 + sortear(3));
+          if (valor + 1000 < c.total) {
+            const meio = c.lancamentos[Math.floor(c.lancamentos.length / 2)];
+            c.pago = { valor, forma: ['PIX', 'CREDITO', 'DEBITO'][sortear(3)], minuto: meio.minuto + 1 };
+          }
+        }
+        c.restante = c.total - (c.pago ? c.pago.valor : 0);
+        return c;
+      }
+
+      function gabarito(c) {
+        const g = [`${c.nome} — mesa ${c.mesa}${c.modelo === 'termica' ? '' : ` (garçom ${c.garcom})`}`];
+        for (const l of c.linhas) g.push(`${l.qtd}× ${l.extenso} — R$ ${reais(l.total)}`);
+        if (c.lancamentos && c.lancamentos.length > c.linhas.length) g.push('(itens lançados mais de uma vez já somados acima)');
+        if (c.riscado) g.push(`Riscado, NÃO conta: ${c.riscado.qtd}× ${c.riscado.extenso}`);
+        if (c.couvert) g.push(`${c.couvert.qtd}× Couvert artístico — R$ ${reais(c.valorCouvert)} (sem serviço)`);
+        if (c.desconto) g.push(`Desconto — -R$ ${reais(c.desconto)}`);
+        g.push(`Subtotal: R$ ${reais(c.subtotal)}`);
+        g.push(c.servico ? `Serviço 10%${c.modelo === 'extrato' ? ' (opcional)' : ''}: R$ ${reais(c.servico)}` : 'Sem serviço');
+        g.push(`Total: R$ ${reais(c.total)}`);
+        if (c.pago) {
+          g.push(`Já pago (${c.pago.forma}): R$ ${reais(c.pago.valor)}`);
+          g.push(`Falta pagar: R$ ${reais(c.restante)}`);
+        }
+        return g;
+      }
+
+      // ---------- desenho comum ----------
+
+      const opcoes = () => ({
+        foto: document.getElementById('foto').checked,
+        dificil: document.getElementById('dificil').checked,
+      });
+
+      /** Fundo, papel (torto e com sombra no modo foto), conteúdo, sujeira e granulado. */
+      function cena({ W, H, papel, cor, desenho }) {
+        const { foto, dificil } = opcoes();
+        tela.width = W;
+        tela.height = H;
         ctx.save();
         ctx.fillStyle = foto ? '#6f6656' : '#cfc8b8';
         ctx.fillRect(0, 0, W, H);
-
-        // papel
-        const larg = 520;
-        const x0 = (W - larg) / 2;
-        let y = 70;
-        const linhaH = 30;
-        const altura = 360 + (c.linhas.length + (c.couvert ? 1 : 0) + (c.desconto ? 1 : 0)) * linhaH * 1.45 + 150;
         if (foto) {
           ctx.translate(W / 2, H / 2);
           ctx.rotate((sortear(2) ? -1 : 1) * (0.015 + Math.random() * 0.025));
@@ -186,65 +299,13 @@
           ctx.shadowBlur = 24;
           ctx.shadowOffsetY = 10;
         }
-        ctx.fillStyle = '#fbf8f0';
-        ctx.fillRect(x0, 40, larg, altura);
+        ctx.fillStyle = cor;
+        ctx.fillRect(papel.x, papel.y, papel.w, papel.h);
         ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
 
-        const tinta = dificil ? 'rgba(40,40,40,.62)' : '#222';
-        ctx.fillStyle = tinta;
-        ctx.textBaseline = 'top';
-        const esq = x0 + 26;
-        const dir = x0 + larg - 26;
-        const centro = (t, tam = 22, negrito = false) => {
-          ctx.font = `${negrito ? 'bold ' : ''}${tam}px "Courier New", monospace`;
-          ctx.textAlign = 'center';
-          ctx.fillText(t, x0 + larg / 2, y);
-          y += tam + 10;
-        };
-        const linha = (a, b, negrito = false) => {
-          ctx.font = `${negrito ? 'bold ' : ''}21px "Courier New", monospace`;
-          ctx.textAlign = 'left';
-          ctx.fillText(a, esq, y);
-          ctx.textAlign = 'right';
-          ctx.fillText(b, dir, y);
-          y += linhaH;
-        };
-        const tracejado = () => {
-          ctx.save();
-          ctx.strokeStyle = tinta;
-          ctx.setLineDash([6, 5]);
-          ctx.beginPath();
-          ctx.moveTo(esq, y + 4);
-          ctx.lineTo(dir, y + 4);
-          ctx.stroke();
-          ctx.restore();
-          y += 16;
-        };
-
-        centro(c.nome, 28, true);
-        centro(c.endereco, 19);
-        centro(`MESA ${c.mesa} - CONFERENCIA DE CONTA`, 19);
-        tracejado();
-        linha('QTD DESCRICAO', 'TOTAL');
-        tracejado();
-        for (const l of c.linhas) {
-          linha(`${l.qtd} ${l.texto}`, reais(l.total));
-          if (l.qtd > 1) {
-            ctx.font = '18px "Courier New", monospace';
-            ctx.textAlign = 'left';
-            ctx.fillText(`  (${l.qtd} x ${reais(l.preco)})`, esq, y - 6);
-            y += 18;
-          }
-        }
-        if (c.couvert) linha(`${c.couvert.qtd} COUVERT ARTISTICO`, reais(c.couvert.qtd * c.couvert.preco));
-        if (c.desconto) linha('DESCONTO CORTESIA', `-${reais(c.desconto)}`);
-        tracejado();
-        linha('SUBTOTAL', reais(c.subtotal));
-        if (c.servico) linha(c.couvert ? 'SERVICO 10% (S/COUVERT)' : 'SERVICO 10%', reais(c.servico));
-        linha('TOTAL', reais(c.total), true);
-        tracejado();
-        centro('OBRIGADO, VOLTE SEMPRE!', 19);
-        centro(c.agora.toLocaleString('pt-BR').slice(0, 17), 18);
+        desenho(dificil);
 
         if (dificil) {
           // vincos e manchas de papel amassado
@@ -252,16 +313,23 @@
             ctx.strokeStyle = `rgba(0,0,0,${0.05 + Math.random() * 0.08})`;
             ctx.lineWidth = 1 + Math.random() * 2;
             ctx.beginPath();
-            ctx.moveTo(x0, 40 + Math.random() * altura);
-            ctx.lineTo(x0 + larg, 40 + Math.random() * altura);
+            ctx.moveTo(papel.x, papel.y + Math.random() * papel.h);
+            ctx.lineTo(papel.x + papel.w, papel.y + Math.random() * papel.h);
             ctx.stroke();
           }
           for (let i = 0; i < 3; i++) {
-            const g = ctx.createRadialGradient(x0 + Math.random() * larg, 60 + Math.random() * altura, 5, x0 + Math.random() * larg, 60 + Math.random() * altura, 120);
+            const g = ctx.createRadialGradient(
+              papel.x + Math.random() * papel.w,
+              papel.y + Math.random() * papel.h,
+              5,
+              papel.x + Math.random() * papel.w,
+              papel.y + Math.random() * papel.h,
+              120,
+            );
             g.addColorStop(0, 'rgba(160,120,60,.16)');
             g.addColorStop(1, 'rgba(160,120,60,0)');
             ctx.fillStyle = g;
-            ctx.fillRect(x0, 40, larg, altura);
+            ctx.fillRect(papel.x, papel.y, papel.w, papel.h);
           }
         }
         ctx.restore();
@@ -277,29 +345,391 @@
           }
           ctx.putImageData(img, 0, 0);
         }
-
-        document.getElementById('baixar').href = tela.toDataURL('image/jpeg', 0.9);
-        const gab = [
-          `${c.nome} — mesa ${c.mesa}`,
-          ...c.linhas.map((l) => `${l.qtd}× ${l.extenso} — R$ ${reais(l.total)}`),
-          c.couvert ? `${c.couvert.qtd}× Couvert artístico — R$ ${reais(c.couvert.qtd * c.couvert.preco)} (sem serviço)` : null,
-          c.desconto ? `Desconto — -R$ ${reais(c.desconto)}` : null,
-          `Subtotal: R$ ${reais(c.subtotal)}`,
-          c.servico ? `Serviço: R$ ${reais(c.servico)}` : 'Sem serviço',
-          `Total: R$ ${reais(c.total)}`,
-        ].filter(Boolean);
-        document.getElementById('resposta').textContent = gab.join('\n');
       }
 
-      let atual = gerar();
-      const redesenhar = () => desenhar(atual);
+      /** Letra à mão: cada letra levemente torta e de tamanho diferente. Devolve a largura. */
+      function mao(texto, x, y, tam, alinhar = 'left') {
+        ctx.font = `${tam}px ${FONTE_MAO}`;
+        const larg = ctx.measureText(texto).width;
+        let cx = alinhar === 'right' ? x - larg : alinhar === 'center' ? x - larg / 2 : x;
+        ctx.font = `${tam}px ${FONTE_MAO}`;
+        const larguras = [...texto].map((ch) => ctx.measureText(ch).width);
+        [...texto].forEach((ch, i) => {
+          ctx.save();
+          ctx.translate(cx + larguras[i] / 2, y + (Math.random() - 0.5) * 3);
+          ctx.rotate((Math.random() - 0.5) * 0.12);
+          ctx.font = `${tam * (0.94 + Math.random() * 0.12)}px ${FONTE_MAO}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'alphabetic';
+          ctx.fillText(ch, 0, 0);
+          ctx.restore();
+          cx += larguras[i];
+        });
+        return larg;
+      }
+
+      /** Risco à mão de (x1, y) até (x2, y), meio tremido. */
+      function risco(x1, x2, y, cor, espessura = 2.2) {
+        ctx.save();
+        ctx.strokeStyle = cor;
+        ctx.lineWidth = espessura;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y);
+        for (let x = x1 + 18; x < x2; x += 18) ctx.lineTo(x, y + (Math.random() - 0.5) * 4);
+        ctx.lineTo(x2, y + (Math.random() - 0.5) * 4);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      /** Palitinhos de contagem: grupos de 4 cortados pelo 5º. */
+      function palitos(n, x, base, cor) {
+        ctx.save();
+        ctx.strokeStyle = cor;
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        let cx = x;
+        for (let g = 0; g < Math.ceil(n / 5); g++) {
+          const k = Math.min(5, n - g * 5);
+          for (let i = 0; i < Math.min(k, 4); i++) {
+            const px = cx + i * 9 + (Math.random() - 0.5) * 2;
+            ctx.beginPath();
+            ctx.moveTo(px, base - 26 + Math.random() * 3);
+            ctx.lineTo(px + (Math.random() - 0.5) * 3, base + 1);
+            ctx.stroke();
+          }
+          if (k === 5) {
+            ctx.beginPath();
+            ctx.moveTo(cx - 5, base - 3);
+            ctx.lineTo(cx + 33, base - 22);
+            ctx.stroke();
+          }
+          cx += 52;
+        }
+        ctx.restore();
+      }
+
+      // ---------- modelo 1: cupom térmico ----------
+
+      function desenharTermica(c) {
+        const W = 760;
+        const larg = 520;
+        const x0 = (W - larg) / 2;
+        const linhaH = 30;
+        const extras = c.linhas.filter((l) => l.qtd > 1).length;
+        const altura = 330 + (c.linhas.length + (c.couvert ? 1 : 0) + (c.desconto ? 1 : 0) + 3) * linhaH + extras * 18 + 90;
+        cena({
+          W,
+          H: Math.max(1000, altura + 100),
+          papel: { x: x0, y: 40, w: larg, h: altura },
+          cor: '#fbf8f0',
+          desenho: (dificil) => {
+            let y = 70;
+            const tinta = dificil ? 'rgba(40,40,40,.62)' : '#222';
+            ctx.fillStyle = tinta;
+            ctx.textBaseline = 'top';
+            const esq = x0 + 26;
+            const dir = x0 + larg - 26;
+            const centro = (t, tam = 22, negrito = false) => {
+              ctx.font = `${negrito ? 'bold ' : ''}${tam}px "Courier New", monospace`;
+              ctx.textAlign = 'center';
+              ctx.fillText(t, x0 + larg / 2, y);
+              y += tam + 10;
+            };
+            const linha = (a, b, negrito = false) => {
+              ctx.font = `${negrito ? 'bold ' : ''}21px "Courier New", monospace`;
+              ctx.textAlign = 'left';
+              ctx.fillText(a, esq, y);
+              ctx.textAlign = 'right';
+              ctx.fillText(b, dir, y);
+              y += linhaH;
+            };
+            const tracejado = () => {
+              ctx.save();
+              ctx.strokeStyle = tinta;
+              ctx.setLineDash([6, 5]);
+              ctx.beginPath();
+              ctx.moveTo(esq, y + 4);
+              ctx.lineTo(dir, y + 4);
+              ctx.stroke();
+              ctx.restore();
+              y += 16;
+            };
+
+            centro(c.nome, 28, true);
+            centro(c.endereco, 19);
+            centro(`MESA ${c.mesa} - CONFERENCIA DE CONTA`, 19);
+            tracejado();
+            linha('QTD DESCRICAO', 'TOTAL');
+            tracejado();
+            for (const l of c.linhas) {
+              linha(`${l.qtd} ${l.cupom}`, reais(l.total));
+              if (l.qtd > 1) {
+                ctx.font = '18px "Courier New", monospace';
+                ctx.textAlign = 'left';
+                ctx.fillText(`  (${l.qtd} x ${reais(l.preco)})`, esq, y - 6);
+                y += 18;
+              }
+            }
+            if (c.couvert) linha(`${c.couvert.qtd} COUVERT ARTISTICO`, reais(c.valorCouvert));
+            if (c.desconto) linha('DESCONTO CORTESIA', `-${reais(c.desconto)}`);
+            tracejado();
+            linha('SUBTOTAL', reais(c.subtotal));
+            if (c.servico) linha(c.couvert ? 'SERVICO 10% (S/COUVERT)' : 'SERVICO 10%', reais(c.servico));
+            linha('TOTAL', reais(c.total), true);
+            tracejado();
+            centro('OBRIGADO, VOLTE SEMPRE!', 19);
+            centro(c.agora.toLocaleString('pt-BR').slice(0, 17), 18);
+          },
+        });
+      }
+
+      // ---------- modelo 2: bloquinho do garçom ----------
+
+      function desenharManuscrita(c) {
+        const W = 760;
+        const larg = 560;
+        const x0 = (W - larg) / 2;
+        const y0 = 40;
+        const passo = 48;
+        const topo = y0 + 190; // primeira linha da pauta
+        const itens = c.linhas.map((l, i) => ({ ...l, palitos: c.palitos[i] }));
+        if (c.riscado) itens.splice(1 + sortear(itens.length), 0, { ...c.riscado, riscado: true });
+        const vagas = itens.length + 1 + (c.servico ? 3 : 1);
+        const altura = topo - y0 + (vagas + 1) * passo + 30;
+        cena({
+          W,
+          H: Math.max(1000, altura + 100),
+          papel: { x: x0, y: y0, w: larg, h: altura },
+          cor: '#fbf1c4',
+          desenho: (dificil) => {
+            const impresso = dificil ? 'rgba(170,40,35,.55)' : '#b0302a';
+            const azul = dificil ? 'rgba(30,50,130,.6)' : 'rgba(25,45,125,.92)';
+            const fim = x0 + larg;
+
+            // pauta azul e margem vermelha
+            ctx.strokeStyle = 'rgba(80,120,190,.35)';
+            ctx.lineWidth = 1;
+            for (let y = topo; y < y0 + altura - 10; y += passo) {
+              ctx.beginPath();
+              ctx.moveTo(x0, y);
+              ctx.lineTo(fim, y);
+              ctx.stroke();
+            }
+            ctx.strokeStyle = 'rgba(200,60,60,.45)';
+            ctx.beginPath();
+            ctx.moveTo(x0 + 70, topo - 20);
+            ctx.lineTo(x0 + 70, y0 + altura);
+            ctx.stroke();
+
+            // cabeçalho impresso do bloquinho
+            ctx.fillStyle = impresso;
+            ctx.textBaseline = 'alphabetic';
+            ctx.textAlign = 'center';
+            ctx.font = `bold 30px ${FONTE_SISTEMA}`;
+            ctx.fillText(c.nome, x0 + larg / 2, y0 + 50);
+            ctx.font = `17px ${FONTE_SISTEMA}`;
+            ctx.fillText(`COMANDA  Nº ${c.numero}`, x0 + larg / 2, y0 + 80);
+            ctx.textAlign = 'left';
+            ctx.font = `19px ${FONTE_SISTEMA}`;
+            ctx.fillText('MESA', x0 + 24, y0 + 135);
+            ctx.fillText('GARÇOM', x0 + 230, y0 + 135);
+            ctx.strokeStyle = impresso;
+            ctx.beginPath();
+            ctx.moveTo(x0 + 82, y0 + 138);
+            ctx.lineTo(x0 + 200, y0 + 138);
+            ctx.moveTo(x0 + 318, y0 + 138);
+            ctx.lineTo(fim - 24, y0 + 138);
+            ctx.stroke();
+
+            ctx.fillStyle = azul;
+            mao(String(c.mesa), x0 + 120, y0 + 132, 36, 'center');
+            mao(c.garcom, x0 + 330, y0 + 132, 32);
+
+            // itens
+            const base = (k) => topo + (k + 1) * passo - 11;
+            itens.forEach((it, i) => {
+              const b = base(i);
+              ctx.fillStyle = azul;
+              if (!it.palitos) mao(String(it.qtd), x0 + 35, b, 32, 'center');
+              const w = mao(it.bloco, x0 + 84, b, 31);
+              if (it.palitos) palitos(it.qtd, x0 + 84 + w + 20, b, azul);
+              mao(reais(it.total), fim - 22, b, 31, 'right');
+              if (it.riscado) risco(x0 + 18, fim - 14, b - 10, azul, 2.6);
+            });
+
+            // soma no pé
+            let k = itens.length + 1;
+            risco(fim - 170, fim - 16, base(k - 1) + 22, azul, 1.8);
+            const pe = (rotulo, valor, destaque) => {
+              const b = base(k);
+              ctx.fillStyle = azul;
+              mao(rotulo, x0 + 84, b, 31);
+              const w = mao(valor, fim - 22, b, destaque ? 36 : 31, 'right');
+              if (destaque) {
+                ctx.save();
+                ctx.strokeStyle = azul;
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.ellipse(fim - 22 - w / 2, b - 12, w / 2 + 20, 26, -0.05, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+              }
+              k++;
+            };
+            pe('total', reais(c.consumo), !c.servico);
+            if (c.servico) {
+              pe('+ 10%', reais(c.servico), false);
+              pe('TOTAL', reais(c.total), true);
+            }
+          },
+        });
+      }
+
+      // ---------- modelo 3: extrato do sistema ----------
+
+      function desenharExtrato(c) {
+        const W = 1000;
+        const x0 = 50;
+        const larg = W - 100;
+        const y0 = 40;
+        const lh = 34;
+        const resumo = 3 + (c.couvert ? 1 : 0) + (c.pago ? 2 : 0);
+        const tabelaY = y0 + 170;
+        const altura = tabelaY - y0 + (c.lancamentos.length + 1) * lh + 40 + resumo * lh + 90;
+        cena({
+          W,
+          H: altura + 100,
+          papel: { x: x0, y: y0, w: larg, h: altura },
+          cor: '#ffffff',
+          desenho: (dificil) => {
+            const tinta = dificil ? 'rgba(30,30,30,.6)' : '#1b1b1b';
+            const cinza = dificil ? 'rgba(0,0,0,.05)' : 'rgba(0,0,0,.07)';
+            const esq = x0 + 30;
+            const dir = x0 + larg - 30;
+            const texto = (t, x, y, tam = 18, alinhar = 'left', negrito = false) => {
+              ctx.fillStyle = tinta;
+              ctx.font = `${negrito ? 'bold ' : ''}${tam}px ${FONTE_SISTEMA}`;
+              ctx.textAlign = alinhar;
+              ctx.textBaseline = 'middle';
+              ctx.fillText(t, x, y);
+            };
+            const regua = (y, espessura = 1) => {
+              ctx.strokeStyle = tinta;
+              ctx.lineWidth = espessura;
+              ctx.beginPath();
+              ctx.moveTo(esq, y);
+              ctx.lineTo(dir, y);
+              ctx.stroke();
+            };
+
+            texto(c.nome, esq, y0 + 44, 28, 'left', true);
+            texto(c.endereco, esq, y0 + 76, 17);
+            texto('EXTRATO DE CONSUMO', dir, y0 + 44, 20, 'right', true);
+            texto('NÃO É DOCUMENTO FISCAL', dir, y0 + 76, 14, 'right');
+            regua(y0 + 100, 2);
+            const abertura = hhmm(c.lancamentos[0].minuto - 5);
+            texto(
+              `MESA ${c.mesa}   ·   GARÇOM: ${c.garcom.toUpperCase()}   ·   ABERTURA ${abertura}   ·   ${c.agora.toLocaleDateString('pt-BR')}`,
+              esq,
+              y0 + 132,
+              17,
+            );
+
+            // tabela de lançamentos
+            const col = { hora: esq + 6, cod: esq + 86, desc: esq + 156, qtd: esq + 560, unit: esq + 690, total: dir - 6 };
+            ctx.fillStyle = cinza;
+            ctx.fillRect(esq, tabelaY, dir - esq, lh);
+            let y = tabelaY + lh / 2;
+            texto('HORA', col.hora, y, 15, 'left', true);
+            texto('CÓD', col.cod, y, 15, 'left', true);
+            texto('DESCRIÇÃO', col.desc, y, 15, 'left', true);
+            texto('QTD', col.qtd, y, 15, 'right', true);
+            texto('UNIT.', col.unit, y, 15, 'right', true);
+            texto('TOTAL', col.total, y, 15, 'right', true);
+            c.lancamentos.forEach((l, i) => {
+              const topoLinha = tabelaY + (i + 1) * lh;
+              if (i % 2 === 1) {
+                ctx.fillStyle = cinza;
+                ctx.fillRect(esq, topoLinha, dir - esq, lh);
+              }
+              y = topoLinha + lh / 2;
+              texto(hhmm(l.minuto), col.hora, y, 17);
+              texto(String(l.cod), col.cod, y, 17);
+              texto(l.texto, col.desc, y, 17);
+              texto(String(l.qtd), col.qtd, y, 17, 'right');
+              texto(reais(l.preco), col.unit, y, 17, 'right');
+              texto(reais(l.total), col.total, y, 17, 'right');
+            });
+            y = tabelaY + (c.lancamentos.length + 1) * lh + 14;
+            regua(y);
+
+            // resumo
+            y += 12 + lh / 2;
+            const rotuloX = esq + 470;
+            const resumoLinha = (rotulo, valor, negrito = false, tam = 18) => {
+              texto(rotulo, rotuloX, y, tam, 'left', negrito);
+              texto(valor, dir - 6, y, tam, 'right', negrito);
+              y += lh;
+            };
+            resumoLinha('Consumo', reais(c.consumo));
+            if (c.couvert) resumoLinha(`Couvert artístico (${c.couvert.qtd} x ${reais(c.couvert.preco)})`, reais(c.valorCouvert));
+            resumoLinha('Taxa de serviço 10% (opcional)', reais(c.servico));
+            resumoLinha('TOTAL DA MESA', reais(c.total), true, 20);
+            if (c.pago) {
+              resumoLinha(`Pagamento parcial ${c.pago.forma} ${hhmm(c.pago.minuto)}`, `-${reais(c.pago.valor)}`);
+              resumoLinha('RESTANTE A PAGAR', reais(c.restante), true, 22);
+            }
+            texto('Obrigado pela preferência · volte sempre', x0 + larg / 2, y0 + altura - 34, 15, 'center');
+          },
+        });
+      }
+
+      // ---------- tela ----------
+
+      const DESENHOS = { termica: desenharTermica, manuscrita: desenharManuscrita, extrato: desenharExtrato };
+      const pedido = new URLSearchParams(location.search).get('modelo');
+      let modelo = MODELOS[pedido] ? pedido : 'termica';
+      let atual = gerar(modelo);
+
+      function montarAbas() {
+        const abas = document.getElementById('abas');
+        abas.innerHTML = '';
+        for (const [id, m] of Object.entries(MODELOS)) {
+          const b = document.createElement('button');
+          b.textContent = m.nome;
+          b.setAttribute('aria-pressed', String(id === modelo));
+          b.onclick = () => trocar(id);
+          abas.append(b);
+        }
+        document.getElementById('dica').textContent = MODELOS[modelo].dica;
+      }
+
+      function redesenhar() {
+        DESENHOS[atual.modelo](atual);
+        const baixar = document.getElementById('baixar');
+        baixar.href = tela.toDataURL('image/jpeg', 0.9);
+        baixar.download = `comanda-${atual.modelo}.jpg`;
+        document.getElementById('resposta').textContent = gabarito(atual).join('\n');
+      }
+
+      function trocar(id) {
+        modelo = id;
+        history.replaceState(null, '', `?modelo=${id}`);
+        montarAbas();
+        atual = gerar(modelo);
+        redesenhar();
+      }
+
       document.getElementById('nova').onclick = () => {
-        atual = gerar();
+        atual = gerar(modelo);
         redesenhar();
       };
       document.getElementById('foto').onchange = redesenhar;
       document.getElementById('dificil').onchange = redesenhar;
-      document.fonts.ready.then(redesenhar);
+      montarAbas();
+      redesenhar();
+      document.fonts.load(`32px ${FONTE_MAO}`).catch(() => {}).finally(redesenhar);
     </script>
   </body>
 </html>
