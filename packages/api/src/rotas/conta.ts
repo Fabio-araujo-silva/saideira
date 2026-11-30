@@ -6,6 +6,7 @@ import { lerCorpo, type Ambiente } from '../ambiente';
 import { allowlist, contas, tentativasConta } from '../db/schema';
 import { numeroDaAllowlist } from '../dominio/allowlist';
 import { abrirSessao, gruposDoNumero } from '../dominio/conta';
+import { pessoaPeloNumero, pessoasDoNumero } from '../dominio/pessoas';
 import { ErroApi, invalido } from '../erros';
 import { calcularTrava, conferirPin, hashPin, pinValido } from '../seguranca/pin';
 import { gerarToken, hashToken } from '../seguranca/tokens';
@@ -108,7 +109,7 @@ rotasConta.get('/api/conta', async (c) => {
  */
 rotasConta.post('/api/conta/grupos', async (c) => {
   const conta = c.get('conta');
-  if (!conta) throw new ErroApi(401, 'conta_necessaria', 'Entra com o seu número primeiro.');
+  if (!conta) return c.json({ grupos: [] }); // allowlist desligada: não tem número
   const { db } = c.get('deps');
   const { tenho } = await lerCorpo(c, z.object({ tenho: z.array(z.string().max(40)).max(200).default([]) }));
   const jaTem = new Set(tenho);
@@ -120,6 +121,20 @@ rotasConta.post('/api/conta/grupos', async (c) => {
     saida.push({ slug: g.slug, nomeGrupo: g.nome, membroId: g.membroId, token });
   }
   return c.json({ grupos: saida });
+});
+
+/** Gente de todos os grupos do número (pra chamar pra um rolê de outro grupo). */
+rotasConta.get('/api/conta/pessoas', async (c) => {
+  const conta = c.get('conta');
+  if (!conta) return c.json({ pessoas: [] }); // allowlist desligada: não tem número
+  return c.json({ pessoas: await pessoasDoNumero(c.get('deps').db, conta.telefone) });
+});
+
+/** Adicionar alguém começa pelo número: já existe? os dados vêm prontos. */
+rotasConta.get('/api/conta/numero/:telefone', async (c) => {
+  const numero = numeroDaAllowlist(c.req.param('telefone'));
+  if (!numero) throw invalido('Esse número não parece um celular. Põe com DDD, tipo (16) 99123-4567.');
+  return c.json({ pessoa: await pessoaPeloNumero(c.get('deps').db, numero) });
 });
 
 /** Sair: esquece o token deste aparelho. */
