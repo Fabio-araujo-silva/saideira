@@ -1,24 +1,28 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Outlet } from 'react-router';
 import { api, ErroApi } from '../api/cliente';
 import { conta, EVENTO_SEM_CONTA, type ContaAparelho } from '../api/conta';
 import { sincronizarGrupos } from '../api/sincronizar';
 import { Carregando } from '../componentes/Controles';
 import { Icone } from '../componentes/Icone';
+import { TecladoSenha } from '../componentes/TecladoSenha';
 
 /**
  * Beta fechado: antes de qualquer tela, "Qual é o seu número?". Só entra
  * número da allowlist (o patrão libera; quem já usa libera os amigos ao
  * cadastrar o número deles).
  *
- * O número é o login: com a conta no aparelho, os grupos do número vêm do
- * servidor antes da primeira tela (aparelho novo já abre com tudo).
+ * O número é o login (com PIN pessoal de 4 dígitos): com a conta no
+ * aparelho, os grupos do número vêm do servidor antes da primeira tela
+ * (aparelho novo já abre com tudo).
  */
 export function PortaoConta() {
   const [atual, setAtual] = useState<ContaAparelho | null>(() => conta.ler());
   const [motivo, setMotivo] = useState<string | null>(null);
   /** Para qual login os grupos já vieram do servidor. */
   const [sincronizado, setSincronizado] = useState<string | null>(null);
+  /** Logado de antes do PIN existir: cria o PIN antes de seguir. */
+  const [semPin, setSemPin] = useState(false);
 
   useEffect(() => {
     const ouvir = (e: Event) => {
@@ -27,19 +31,19 @@ export function PortaoConta() {
       if (detalhe) setMotivo(detalhe);
     };
     window.addEventListener(EVENTO_SEM_CONTA, ouvir);
-    // confere a conta ao abrir: número tirado da lista volta pra cá na hora
-    if (conta.ler()) void api('GET', '/api/conta').catch(() => undefined);
     return () => window.removeEventListener(EVENTO_SEM_CONTA, ouvir);
   }, []);
 
-  // Entrou agora ou abriu o app: traz os grupos do número (falhou? segue com o que tem).
+  // Entrou agora ou abriu o app: confere a conta (número tirado da lista volta
+  // pra cá na hora; sem PIN ainda cria um) e traz os grupos do número.
   const token = atual?.token;
   useEffect(() => {
     if (!token) return;
     let vivo = true;
-    void sincronizarGrupos()
-      .catch(() => undefined)
-      .finally(() => vivo && setSincronizado(token));
+    const conferir = api<{ conta: { temPin?: boolean } | null }>('GET', '/api/conta')
+      .then((r) => vivo && setSemPin(r.conta?.temPin === false))
+      .catch(() => undefined);
+    void Promise.all([conferir, sincronizarGrupos().catch(() => undefined)]).finally(() => vivo && setSincronizado(token));
     return () => {
       vivo = false;
     };
@@ -47,11 +51,59 @@ export function PortaoConta() {
 
   if (!atual) return <TelaNumero motivo={motivo} />;
   if (sincronizado !== atual.token) return <Carregando texto="Buscando seus grupos…" />;
+  if (semPin) {
+    return (
+      <CriarPin
+        sobre="agora o seu número tem senha"
+        salvar={async (pin) => {
+          await api('POST', '/api/conta/pin', { corpo: { pin } });
+          setSemPin(false);
+        }}
+      />
+    );
+  }
   return <Outlet />;
 }
 
+/** Cria o PIN em dois passos: digita e repete. */
+function CriarPin({ sobre, salvar, rodape }: { sobre?: string; salvar: (pin: string) => Promise<void>; rodape?: ReactNode }) {
+  const [primeiro, setPrimeiro] = useState<string | null>(null);
+  if (primeiro == null) {
+    return (
+      <TecladoSenha
+        key="criar"
+        sobre={sobre}
+        titulo="Cria seu PIN"
+        dica="4 números pra entrar com o seu número em qualquer celular"
+        tentar={async (pin) => setPrimeiro(pin)}
+        rodape={rodape}
+      />
+    );
+  }
+  return (
+    <TecladoSenha
+      key="repetir"
+      sobre={sobre}
+      titulo="Repete o PIN"
+      dica="só pra ter certeza"
+      tentar={async (pin) => {
+        if (pin !== primeiro) throw new Error('Não bateu. Digita igual ao de antes.');
+        await salvar(pin);
+      }}
+      rodape={
+        <button className="botao botao--texto" onClick={() => setPrimeiro(null)}>
+          começar de novo
+        </button>
+      }
+    />
+  );
+}
+
+type RespostaEntrar = { etapa: 'criar_pin' | 'pedir_pin' } | ContaAparelho;
+
 function TelaNumero({ motivo }: { motivo: string | null }) {
   const [telefone, setTelefone] = useState('');
+  const [etapa, setEtapa] = useState<'numero' | 'criar_pin' | 'pedir_pin'>('numero');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<{ codigo: string; mensagem: string } | null>(motivo ? { codigo: 'aviso', mensagem: motivo } : null);
 
@@ -63,15 +115,44 @@ function TelaNumero({ motivo }: { motivo: string | null }) {
     setEnviando(true);
     setErro(null);
     try {
-      const r = await api<{ token: string; telefone: string; telefoneExibicao: string; nome: string | null }>('POST', '/api/conta/entrar', { corpo: { telefone } });
-      conta.salvar(r);
-      // salvar() já avisa o portão, que busca os grupos do número
+      const r = await api<RespostaEntrar>('POST', '/api/conta/entrar', { corpo: { telefone } });
+      if ('etapa' in r) setEtapa(r.etapa);
+      else conta.salvar(r);
     } catch (e) {
       setErro(e instanceof ErroApi ? { codigo: e.codigo, mensagem: e.message } : { codigo: 'erro', mensagem: 'Não deu pra entrar agora. Tenta de novo.' });
     } finally {
       setEnviando(false);
     }
   };
+
+  // Com o PIN certo o aparelho ganha a conta; salvar() avisa o portão, que busca os grupos.
+  const entrarComPin = async (pin: string) => {
+    const r = await api<RespostaEntrar>('POST', '/api/conta/entrar', { corpo: { telefone, pin } });
+    if (!('etapa' in r)) conta.salvar(r);
+  };
+  const trocarNumero = (
+    <button className="botao botao--texto" onClick={() => setEtapa('numero')}>
+      não é esse número?
+    </button>
+  );
+
+  if (etapa === 'criar_pin') return <CriarPin sobre={telefone} salvar={entrarComPin} rodape={trocarNumero} />;
+  if (etapa === 'pedir_pin') {
+    return (
+      <TecladoSenha
+        sobre={telefone}
+        titulo="Seu PIN"
+        dica="os 4 números que você criou"
+        tentar={entrarComPin}
+        rodape={
+          <div className="coluna" style={{ gap: 2, justifyItems: 'center' }}>
+            {trocarNumero}
+            <span className="mini">esqueceu? pede pro patrão zerar seu PIN</span>
+          </div>
+        }
+      />
+    );
+  }
 
   return (
     <main className="pagina" style={{ display: 'grid', alignContent: 'center', minHeight: '100dvh', gap: 22 }}>

@@ -6,7 +6,20 @@ import { vibrar } from '../util/formato';
  * Teclado de senha de 4 dígitos desenhado a giz. Manda sozinho ao
  * completar (sem botão de "entrar"). Errou? O visor treme e limpa.
  */
-export function TecladoSenha({ titulo, sobre, dica, tentar }: { titulo: ReactNode; sobre?: ReactNode; dica: string; tentar: (pin: string) => Promise<void> }) {
+export function TecladoSenha({
+  titulo,
+  sobre,
+  dica,
+  tentar,
+  rodape,
+}: {
+  titulo: ReactNode;
+  sobre?: ReactNode;
+  dica: string;
+  tentar: (pin: string) => Promise<void>;
+  /** Linha discreta embaixo do teclado (trocar número, esqueci…). */
+  rodape?: ReactNode;
+}) {
   const [pin, setPin] = useState('');
   const [erro, setErro] = useState<string | null>(null);
   const [tremendo, setTremendo] = useState(false);
@@ -101,6 +114,7 @@ export function TecladoSenha({ titulo, sobre, dica, tentar }: { titulo: ReactNod
           ),
         )}
       </div>
+      {rodape && <div style={{ textAlign: 'center' }}>{rodape}</div>}
       <style>{`@keyframes tremer{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}`}</style>
     </main>
   );
