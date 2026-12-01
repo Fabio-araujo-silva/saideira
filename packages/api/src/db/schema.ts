@@ -495,6 +495,16 @@ export const allowlist = pgTable('allowlist', {
   pinHash: text('pin_hash'),
   /** Errou o PIN demais: ninguém entra com esse número até essa hora. */
   pinTravadoAte: timestamp('pin_travado_ate', { withTimezone: true }),
+  /**
+   * 'autorizado' = usa à vontade (o admin pôs, ou alguém autorizado cadastrou);
+   * 'visitante' = entrou sozinho pra testar, com poucas chamadas de IA;
+   * 'barrado' = só um visitante cadastrou, então não entra (até um autorizado cadastrar).
+   */
+  acesso: text('acesso').$type<'autorizado' | 'visitante' | 'barrado'>().notNull().default('autorizado'),
+  /** Chamadas de IA (foto, áudio, cardápio…) já gastas; só conta pra visitante. */
+  usosIa: integer('usos_ia').notNull().default(0),
+  /** IP de onde o visitante se cadastrou (freia quem cria número atrás de número). */
+  ipCadastro: text('ip_cadastro'),
   criadoEm: criadoEm(),
 });
 

@@ -57,6 +57,13 @@
       "when": 1796047275130,
       "tag": "0007_pedido_da_mesa",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796162895652,
+      "tag": "0008_visitantes",
+      "breakpoints": true
     }
   ]
 }
