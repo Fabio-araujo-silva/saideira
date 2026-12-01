@@ -227,7 +227,7 @@ function Acerto(p: {
   valorSugerido: number;
   aoTerminar: () => void;
 }) {
-  const [valor, setValor] = useState<number | null>(p.valorSugerido);
+  const [valor, setValor] = useState<number | null>(null);
   const [meio, setMeio] = useState<'pix' | 'dinheiro' | 'perdao'>('pix');
   const avisos = useAvisos();
   const salvar = async () => {
@@ -253,6 +253,16 @@ function Acerto(p: {
         {primeiroNome(p.nomeDevedor)} → {primeiroNome(p.nomeCredor)}
       </p>
       <CampoDinheiro rotulo="Quanto" centavos={valor} aoMudar={setValor} />
+      {p.valorSugerido > 0 && (
+        <button
+          className="botao botao--pequeno"
+          aria-pressed={valor === p.valorSugerido}
+          onClick={() => setValor(p.valorSugerido)}
+          style={{ justifySelf: 'start' }}
+        >
+          Valor todo · {reais(p.valorSugerido)}
+        </button>
+      )}
       <Segmentado
         rotulo="Como"
         valor={meio}
