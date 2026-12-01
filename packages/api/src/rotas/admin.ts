@@ -53,6 +53,8 @@ rotasAdmin.get('/api/admin/allowlist', async (c) => {
       aparelhos: usoPor.get(l.telefone)?.aparelhos ?? 0,
       ultimoUso: usoPor.get(l.telefone)?.ultimoUso?.toISOString() ?? null,
       temPin: Boolean(l.pinHash),
+      acesso: l.acesso,
+      usosIa: l.usosIa,
     })),
   });
 });
@@ -64,8 +66,9 @@ rotasAdmin.post('/api/admin/allowlist', async (c) => {
   if (!numero) throw invalido('Esse número não parece um celular.');
   await db
     .insert(allowlist)
-    .values({ telefone: numero, nome: corpo.nome || null })
-    .onConflictDoUpdate({ target: allowlist.telefone, set: { nome: corpo.nome || null } });
+    .values({ telefone: numero, nome: corpo.nome || null, acesso: 'autorizado' })
+    // Pôr pelo painel autoriza de vez (visitante ou barrado vira autorizado).
+    .onConflictDoUpdate({ target: allowlist.telefone, set: { nome: corpo.nome || sql`${allowlist.nome}`, acesso: 'autorizado' } });
   return c.json({ ok: true, telefone: numero }, 201);
 });
 

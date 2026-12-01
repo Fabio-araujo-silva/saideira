@@ -13,6 +13,8 @@ interface Numero {
   aparelhos: number;
   ultimoUso: string | null;
   temPin: boolean;
+  acesso: 'autorizado' | 'visitante' | 'barrado';
+  usosIa: number;
 }
 
 const CHAVE = 'saideira:admin';
@@ -86,6 +88,17 @@ export function AdminPatrao() {
     try {
       await chamar('DELETE', `/api/admin/allowlist/${n.telefone}/pin`);
       avisos.mostrar('PIN zerado.');
+      await carregar();
+    } catch (e) {
+      avisos.erro(e);
+    }
+  };
+
+  /** Visitante ou barrado vira autorizado (usa a IA à vontade). */
+  const autorizar = async (n: Numero) => {
+    try {
+      await chamar('POST', '/api/admin/allowlist', { telefone: n.telefone });
+      avisos.mostrar('Liberado de vez.');
       await carregar();
     } catch (e) {
       avisos.erro(e);
@@ -173,7 +186,13 @@ export function AdminPatrao() {
                 <strong>{n.nome ?? n.telefoneExibicao}</strong>
                 <div className="mini">
                   {n.nome ? `${n.telefoneExibicao} · ` : ''}
-                  {n.convidadoPor ? `convidado por ${n.convidadoPor}` : 'liberado pelo patrão'}
+                  {n.acesso === 'visitante'
+                    ? `entrou sozinho pra testar · IA ${n.usosIa}/2`
+                    : n.acesso === 'barrado'
+                      ? `barrado: só um visitante cadastrou${n.convidadoPor ? ` (${n.convidadoPor})` : ''}`
+                      : n.convidadoPor
+                        ? `convidado por ${n.convidadoPor}`
+                        : 'liberado pelo patrão'}
                 </div>
                 <div className="mini">
                   {n.aparelhos > 0 ? `${n.aparelhos} aparelho${n.aparelhos > 1 ? 's' : ''} · último uso ${n.ultimoUso ? dataHora(n.ultimoUso) : '—'}` : 'ainda não entrou'}
@@ -182,6 +201,11 @@ export function AdminPatrao() {
                 </div>
               </div>
               <div className="coluna" style={{ gap: 6 }}>
+                {n.acesso !== 'autorizado' && (
+                  <button className="botao botao--pequeno botao--chope" onClick={() => void autorizar(n)}>
+                    Liberar
+                  </button>
+                )}
                 {n.temPin && (
                   <button className="botao botao--pequeno" onClick={() => void zerarPin(n)}>
                     Zerar PIN
