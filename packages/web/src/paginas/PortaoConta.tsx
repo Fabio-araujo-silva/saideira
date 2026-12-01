@@ -8,9 +8,9 @@ import { Icone } from '../componentes/Icone';
 import { TecladoSenha } from '../componentes/TecladoSenha';
 
 /**
- * Beta fechado: antes de qualquer tela, "Qual é o seu número?". Só entra
- * número da allowlist (o patrão libera; quem já usa libera os amigos ao
- * cadastrar o número deles).
+ * Antes de qualquer tela, "Qual é o seu número?". Número da allowlist usa à
+ * vontade (o patrão libera; quem já usa libera os amigos ao cadastrar o
+ * número deles); número novo entra como visitante, com 2 chamadas de IA.
  *
  * O número é o login (com PIN pessoal de 4 dígitos): com a conta no
  * aparelho, os grupos do número vêm do servidor antes da primeira tela
@@ -23,6 +23,8 @@ export function PortaoConta() {
   const [sincronizado, setSincronizado] = useState<string | null>(null);
   /** Logado de antes do PIN existir: cria o PIN antes de seguir. */
   const [semPin, setSemPin] = useState(false);
+  /** Número que entrou sozinho, só pra testar (poucas chamadas de IA). */
+  const [visitante, setVisitante] = useState(false);
 
   useEffect(() => {
     const ouvir = (e: Event) => {
@@ -40,8 +42,12 @@ export function PortaoConta() {
   useEffect(() => {
     if (!token) return;
     let vivo = true;
-    const conferir = api<{ conta: { temPin?: boolean } | null }>('GET', '/api/conta')
-      .then((r) => vivo && setSemPin(r.conta?.temPin === false))
+    const conferir = api<{ conta: { temPin?: boolean; visitante?: boolean } | null }>('GET', '/api/conta')
+      .then((r) => {
+        if (!vivo) return;
+        setSemPin(r.conta?.temPin === false);
+        setVisitante(r.conta?.visitante === true);
+      })
       .catch(() => undefined);
     void Promise.all([conferir, sincronizarGrupos().catch(() => undefined)]).finally(() => vivo && setSincronizado(token));
     return () => {
@@ -62,7 +68,34 @@ export function PortaoConta() {
       />
     );
   }
-  return <Outlet />;
+  return (
+    <>
+      {visitante && <AvisoTeste />}
+      <Outlet />
+    </>
+  );
+}
+
+/** Faixa discreta pra quem está testando: a IA tem poucas chamadas. Some ao tocar em "ok". */
+function AvisoTeste() {
+  const [visto, setVisto] = useState(() => sessionStorage.getItem('saideira:aviso-teste') === '1');
+  if (visto) return null;
+  return (
+    <div className="linha linha--entre" style={{ gap: 10, padding: '8px 14px', borderBottom: '1px dashed var(--laranja)', color: 'var(--laranja)' }}>
+      <span className="mini" style={{ color: 'inherit' }}>
+        Modo teste: a IA lê 2 vezes (uma foto ou um áudio). Pra liberar de vez, pede pra um amigo que já usa te cadastrar.
+      </span>
+      <button
+        className="botao botao--texto"
+        onClick={() => {
+          sessionStorage.setItem('saideira:aviso-teste', '1');
+          setVisto(true);
+        }}
+      >
+        ok
+      </button>
+    </div>
+  );
 }
 
 /** Cria o PIN em dois passos: digita e repete. */
@@ -99,11 +132,12 @@ function CriarPin({ sobre, salvar, rodape }: { sobre?: string; salvar: (pin: str
   );
 }
 
-type RespostaEntrar = { etapa: 'criar_pin' | 'pedir_pin' } | ContaAparelho;
+type RespostaEntrar = { etapa: 'criar_pin' | 'pedir_pin'; visitante?: boolean } | ContaAparelho;
 
 function TelaNumero({ motivo }: { motivo: string | null }) {
   const [telefone, setTelefone] = useState('');
   const [etapa, setEtapa] = useState<'numero' | 'criar_pin' | 'pedir_pin'>('numero');
+  const [visitante, setVisitante] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<{ codigo: string; mensagem: string } | null>(motivo ? { codigo: 'aviso', mensagem: motivo } : null);
 
@@ -116,7 +150,10 @@ function TelaNumero({ motivo }: { motivo: string | null }) {
     setErro(null);
     try {
       const r = await api<RespostaEntrar>('POST', '/api/conta/entrar', { corpo: { telefone } });
-      if ('etapa' in r) setEtapa(r.etapa);
+      if ('etapa' in r) {
+        setEtapa(r.etapa);
+        setVisitante(r.visitante === true);
+      }
       else conta.salvar(r);
     } catch (e) {
       setErro(e instanceof ErroApi ? { codigo: e.codigo, mensagem: e.message } : { codigo: 'erro', mensagem: 'Não deu pra entrar agora. Tenta de novo.' });
@@ -136,7 +173,7 @@ function TelaNumero({ motivo }: { motivo: string | null }) {
     </button>
   );
 
-  if (etapa === 'criar_pin') return <CriarPin sobre={telefone} salvar={entrarComPin} rodape={trocarNumero} />;
+  if (etapa === 'criar_pin') return <CriarPin sobre={visitante ? `${telefone} · modo teste` : telefone} salvar={entrarComPin} rodape={trocarNumero} />;
   if (etapa === 'pedir_pin') {
     return (
       <TecladoSenha
@@ -189,7 +226,7 @@ function TelaNumero({ motivo }: { motivo: string | null }) {
         )}
       </section>
       <p className="mini" style={{ textAlign: 'center', margin: 0 }}>
-        O DANFE está só pra galera por enquanto. Se um amigo que já usa cadastrar seu número, você entra.
+        Número novo entra pra testar: a IA lê 2 vezes (uma foto ou um áudio). Se um amigo que já usa cadastrar seu número, fica liberado de vez.
       </p>
     </main>
   );
