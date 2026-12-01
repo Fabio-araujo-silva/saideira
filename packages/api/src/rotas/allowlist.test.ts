@@ -24,11 +24,6 @@ describe('beta fechado (allowlist)', () => {
     expect((await req('GET', '/api/p/token-que-nao-existe')).status).toBe(404);
   });
 
-  it('número fora da lista não entra', async () => {
-    const r = await req('POST', '/api/conta/entrar', { telefone: '(16) 99123-4567' });
-    expect(r.status).toBe(403);
-    expect(r.json.erro).toBe('nao_liberado');
-  });
 
   it('o admin libera, a pessoa entra e usa; quem ela cadastra também fica liberado', async () => {
     expect((await req('POST', '/api/admin/allowlist', { telefone: '16991234567' }, { 'X-Admin-Senha': 'errada' })).status).toBe(401);
@@ -63,8 +58,4 @@ describe('beta fechado (allowlist)', () => {
     expect((await req('GET', '/api/admin/allowlist', undefined, admin)).status).toBe(429);
   });
 
-  it('freia quem sai chutando números', async () => {
-    for (let i = 0; i < 12; i++) await req('POST', '/api/conta/entrar', { telefone: `169900000${String(i).padStart(2, '0')}` });
-    expect((await req('POST', '/api/conta/entrar', { telefone: '16990000099' })).status).toBe(429);
-  });
 });

@@ -4,7 +4,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { lerCorpo, type Ambiente } from '../ambiente';
 import { allowlist, contas, tentativasConta } from '../db/schema';
-import { numeroDaAllowlist } from '../dominio/allowlist';
+import { LIMITE_IA_VISITANTE, numeroDaAllowlist } from '../dominio/allowlist';
 import { abrirSessao, gruposDoNumero } from '../dominio/conta';
 import { pessoaPeloNumero, pessoasDoNumero } from '../dominio/pessoas';
 import { ErroApi, invalido } from '../erros';
@@ -16,10 +16,13 @@ export const rotasConta = new Hono<Ambiente>();
 
 const JANELA_MS = 15 * 60_000;
 const MAX_TENTATIVAS = 12;
+/** Números novos (visitantes) que um mesmo IP pode criar em 24 h. */
+const MAX_VISITANTES_POR_IP = 3;
 
 /**
  * "Qual é o seu número?" e depois o PIN pessoal de 4 dígitos.
- * - número fora da lista → 403;
+ * - número novo → entra como visitante (poucas chamadas de IA, ver gastarUsoIa);
+ * - número barrado (só um visitante cadastrou) → 403;
  * - sem PIN no corpo → { etapa: 'criar_pin' } (primeiro login) ou { etapa: 'pedir_pin' };
  * - com PIN → cria (primeiro login) ou confere, e o aparelho ganha o token.
  * Erros por IP freiam quem sai chutando números; erros de PIN travam o número.
@@ -39,15 +42,38 @@ rotasConta.post('/api/conta/entrar', async (c) => {
     .where(and(eq(tentativasConta.ip, ip), eq(tentativasConta.sucesso, false), gte(tentativasConta.criadoEm, desde)));
   if (erros >= MAX_TENTATIVAS) throw new ErroApi(429, 'muitas_tentativas', 'Muitas tentativas. Espera uns minutos e tenta de novo.');
 
-  const [liberado] = await db.select().from(allowlist).where(eq(allowlist.telefone, numero)).limit(1);
-  if (!liberado) {
+  let [liberado] = await db.select().from(allowlist).where(eq(allowlist.telefone, numero)).limit(1);
+  if (liberado?.acesso === 'barrado') {
     await db.insert(tentativasConta).values({ ip, telefone: numero, sucesso: false, criadoEm: momento });
-    throw new ErroApi(403, 'nao_liberado', 'Seu número ainda não está liberado. O DANFE está só pra galera por enquanto: pede pra um amigo que já usa te cadastrar.');
+    throw new ErroApi(
+      403,
+      'nao_liberado',
+      'Seu número foi cadastrado por alguém que ainda está só testando o DANFE. Pra entrar, pede pra um amigo que já usa de verdade te cadastrar.',
+    );
   }
 
-  // Número liberado: agora é a vez do PIN pessoal.
-  if (!corpo.pin) return c.json({ etapa: liberado.pinHash ? 'pedir_pin' : 'criar_pin' });
+  // Número novo entra como visitante (testa com poucas chamadas de IA). Agora é a vez do PIN.
+  if (!corpo.pin) return c.json({ etapa: liberado?.pinHash ? 'pedir_pin' : 'criar_pin', visitante: !liberado || liberado.acesso === 'visitante' });
   if (!pinValido(corpo.pin)) throw invalido('O PIN tem 4 números.');
+
+  if (!liberado) {
+    // Freia quem sai criando número atrás de número pra ganhar testes de IA.
+    const ontem = new Date(momento.getTime() - 24 * 60 * 60_000);
+    const [{ novos } = { novos: 0 }] = await db
+      .select({ novos: sql<number>`count(*)::int` })
+      .from(allowlist)
+      .where(and(eq(allowlist.ipCadastro, ip), eq(allowlist.acesso, 'visitante'), gte(allowlist.criadoEm, ontem)));
+    if (novos >= MAX_VISITANTES_POR_IP) {
+      throw new ErroApi(429, 'muitos_visitantes', 'Já entraram números novos demais daqui hoje. Tenta amanhã ou pede pra um amigo que já usa te cadastrar.');
+    }
+    [liberado] = await db
+      .insert(allowlist)
+      .values({ telefone: numero, acesso: 'visitante', ipCadastro: ip, criadoEm: momento })
+      .onConflictDoNothing({ target: allowlist.telefone })
+      .returning();
+    if (!liberado) [liberado] = await db.select().from(allowlist).where(eq(allowlist.telefone, numero)).limit(1);
+    if (!liberado || liberado.acesso === 'barrado') throw new ErroApi(409, 'tenta_de_novo', 'Não deu pra entrar agora. Tenta de novo.');
+  }
 
   if (!liberado.pinHash) {
     // Primeiro login: o PIN que ele escolher vira o dele.
@@ -74,7 +100,7 @@ rotasConta.post('/api/conta/entrar', async (c) => {
   const token = gerarToken();
   await db.insert(contas).values({ telefone: numero, tokenHash: hashToken(token), userAgent: c.req.header('User-Agent')?.slice(0, 200) ?? null });
   const nome = liberado.nome ?? (await gruposDoNumero(db, numero)).find((g) => g.nomeMembro)?.nomeMembro ?? null;
-  return c.json({ token, telefone: numero, telefoneExibicao: formatarTelefone(numero), nome }, 201);
+  return c.json({ token, telefone: numero, telefoneExibicao: formatarTelefone(numero), nome, ...resumoAcesso(liberado) }, 201);
 });
 
 /**
@@ -99,8 +125,16 @@ rotasConta.get('/api/conta', async (c) => {
   if (!conta) return c.json({ conta: null });
   const { db } = c.get('deps');
   const [l] = await db.select().from(allowlist).where(eq(allowlist.telefone, conta.telefone)).limit(1);
-  return c.json({ conta: { telefone: conta.telefone, telefoneExibicao: formatarTelefone(conta.telefone), nome: l?.nome ?? null, temPin: Boolean(l?.pinHash) } });
+  return c.json({
+    conta: { telefone: conta.telefone, telefoneExibicao: formatarTelefone(conta.telefone), nome: l?.nome ?? null, temPin: Boolean(l?.pinHash), ...resumoAcesso(l) },
+  });
 });
+
+/** Visitante vê quantos testes com IA ainda tem. */
+function resumoAcesso(l: { acesso: string; usosIa: number } | undefined) {
+  const visitante = l?.acesso === 'visitante';
+  return { visitante, testesIaRestantes: visitante ? Math.max(0, LIMITE_IA_VISITANTE - l!.usosIa) : null };
+}
 
 /**
  * O número é o login: devolve os grupos do número e abre sessão (já como o

@@ -21,12 +21,12 @@ const entrar = (pin?: string) => req('POST', '/api/conta/entrar', { telefone: '(
 
 describe('PIN pessoal', () => {
   it('primeiro login pede pra criar o PIN; os outros pedem o PIN', async () => {
-    expect((await entrar()).json).toEqual({ etapa: 'criar_pin' });
+    expect((await entrar()).json).toEqual({ etapa: 'criar_pin', visitante: false });
     const criou = await entrar('4821');
     expect(criou.status).toBe(201);
     expect(criou.json.token).toBeTruthy();
 
-    expect((await entrar()).json).toEqual({ etapa: 'pedir_pin' });
+    expect((await entrar()).json).toEqual({ etapa: 'pedir_pin', visitante: false });
     expect((await entrar('4821')).status).toBe(201);
   });
 
@@ -67,6 +67,6 @@ describe('PIN pessoal', () => {
     await entrar('4821');
     expect((await req('GET', '/api/admin/allowlist', undefined, admin)).json.numeros[0].temPin).toBe(true);
     await req('DELETE', '/api/admin/allowlist/5516991230000/pin', undefined, admin);
-    expect((await entrar()).json).toEqual({ etapa: 'criar_pin' });
+    expect((await entrar()).json).toEqual({ etapa: 'criar_pin', visitante: false });
   });
 });
