@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { lerCorpo, membroObrigatorio, type Ambiente } from '../ambiente';
 import type { Executor } from '../db/cliente';
 import { comandas, itens, roles } from '../db/schema';
+import { gastarUsoIa } from '../dominio/allowlist';
 import { registrarAtividade } from '../dominio/atividades';
 import { itensDoRole, membrosDoGrupo, participantesDoRole, roleDoGrupo } from '../dominio/carregar';
 import { exigirAberto, exigirAdminDoRole, roleCompleto, tocarRole } from '../dominio/roles';
@@ -38,6 +39,7 @@ rotasComanda.post('/comandas', async (c) => {
   exigirAberto(role);
   const { imagens } = await lerCorpo(c, z.object({ imagens: z.array(EsquemaImagem).min(1).max(4) }));
 
+  await gastarUsoIa(c);
   const linhas = await db
     .insert(comandas)
     .values(imagens.map((img) => ({ roleId: role.id, imagem: Buffer.from(img.base64, 'base64'), tipoMidia: img.tipoMidia, enviadaPor: eu.id })))
@@ -168,6 +170,7 @@ rotasComanda.post('/ia/transcrever', async (c) => {
     c,
     z.object({ base64: z.string().min(100).max(8_000_000), tipoMidia: z.string().regex(TIPOS_AUDIO, 'Formato de áudio não suportado.') }),
   );
+  await gastarUsoIa(c);
   const texto = await transcricao.transcrever(Buffer.from(base64, 'base64'), tipoMidia);
   return c.json({ texto });
 });
@@ -185,6 +188,7 @@ rotasComanda.post('/ia/atribuir', async (c) => {
   const ctx = await contextoIa(db, grupo.id, role.id, eu.id);
   if (ctx.lista.length === 0) throw new ErroApi(400, 'sem_itens', 'Primeiro tira a foto da comanda ou digita os itens.');
 
+  await gastarUsoIa(c);
   const resultado = await ia.interpretarAtribuicao({ texto, itens: ctx.itensIa, pessoas: ctx.pessoas });
   // Guarda o antes, para o app oferecer "desfazer".
   const antes = ctx.lista
@@ -235,6 +239,7 @@ rotasComanda.post('/ia/sugerir', async (c) => {
   if (historico.every((h) => h.itens.length === 0) && pedidos.length === 0) {
     return c.json({ ...(await roleCompleto(db, role)), ia: { atribuicoes: [], duvidas: [], semHistorico: true } });
   }
+  await gastarUsoIa(c);
   const resultado = await ia.sugerirAtribuicao({ itens: semDono, pessoas: ctx.pessoas, historico, pedidos });
   const confiaveis = resultado.atribuicoes.filter((a) => a.confianca !== 'baixa');
   await db.transaction(async (tx) => {

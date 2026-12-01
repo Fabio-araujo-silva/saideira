@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { lerCorpo, membroObrigatorio, type Ambiente, type Ctx } from '../ambiente';
 import type { Executor } from '../db/cliente';
 import { cardapios, rodadas } from '../db/schema';
+import { gastarUsoIa } from '../dominio/allowlist';
 import { participantesDoRole, roleDoGrupo } from '../dominio/carregar';
 import { exigirAberto, exigirAdminDoRole, tocarRole } from '../dominio/roles';
 import { ErroApi, invalido, naoEncontrado } from '../erros';
@@ -111,6 +112,7 @@ rotasPedido.post('/pedido/cardapio/ler', async (c) => {
   exigirAberto(role);
   const { imagens, juntar } = await lerCorpo(c, z.object({ imagens: z.array(EsquemaImagem).min(1).max(6), juntar: z.boolean().default(false) }));
 
+  await gastarUsoIa(c);
   c.header('Content-Type', 'application/x-ndjson; charset=utf-8');
   c.header('Cache-Control', 'no-cache, no-transform');
   c.header('X-Accel-Buffering', 'no');
@@ -165,6 +167,7 @@ rotasPedido.post('/pedido/cardapio/voz', async (c) => {
   exigirAdminDoRole(role, membroObrigatorio(c).id);
   const { texto } = await lerCorpo(c, z.object({ texto: z.string().trim().min(2).max(2000) }));
   const atual = (await cardapioDo(db, role.id)) ?? [];
+  await gastarUsoIa(c);
   const edicao = await ia.editarCardapio({ texto, itens: atual });
   const itens = aplicarOperacoesCardapio(atual, edicao.operacoes);
   if (edicao.operacoes.length > 0) await salvarCardapio(db, role.id, itens, agora());
