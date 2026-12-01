@@ -67,9 +67,20 @@ export function Segmentado<T extends string>({ valor, opcoes, aoMudar, rotulo }:
   );
 }
 
-/** Campo de dinheiro: a pessoa digita "12,90"; guarda em centavos. */
+/**
+ * Campo de dinheiro: a pessoa digita "12,90"; guarda em centavos.
+ * Zero fica vazio (só o "0,00" de fundo) e tocar no campo seleciona tudo,
+ * então digitar já troca o valor, sem apagar nada na mão.
+ */
 export function CampoDinheiro({ centavos, aoMudar, rotulo, autoFocus }: { centavos: number | null; aoMudar: (c: number | null) => void; rotulo: string; autoFocus?: boolean }) {
-  const [texto, setTexto] = useState(centavos != null ? formatarReais(centavos, { semSimbolo: true }) : '');
+  const comoTexto = (c: number | null) => (c ? formatarReais(c, { semSimbolo: true }) : '');
+  const [texto, setTexto] = useState(comoTexto(centavos));
+  const [ultimo, setUltimo] = useState(centavos);
+  // Valor trocado de fora (ex.: botão "valor todo"): mostra o novo.
+  if (centavos !== ultimo) {
+    setUltimo(centavos);
+    if (centavos !== centavosDoTexto(texto)) setTexto(comoTexto(centavos));
+  }
   return (
     <label className="campo">
       <span>{rotulo}</span>
@@ -79,11 +90,18 @@ export function CampoDinheiro({ centavos, aoMudar, rotulo, autoFocus }: { centav
         placeholder="0,00"
         autoFocus={autoFocus}
         value={texto}
-        onChange={(e) => {
-          setTexto(e.target.value);
-          aoMudar(centavosDoTexto(e.target.value));
+        onFocus={(e) => {
+          const el = e.currentTarget;
+          // No celular o toque posiciona o cursor depois do foco; seleciona na volta.
+          setTimeout(() => el.select(), 0);
         }}
-        onBlur={() => centavos != null && setTexto(formatarReais(centavos, { semSimbolo: true }))}
+        onChange={(e) => {
+          const c = centavosDoTexto(e.target.value);
+          setTexto(e.target.value);
+          setUltimo(c);
+          aoMudar(c);
+        }}
+        onBlur={() => setTexto(comoTexto(centavos))}
       />
     </label>
   );
