@@ -2,7 +2,7 @@
   "name": "@saideira/api",
   "version": "0.1.0",
   "private": true,
-  "description": "API da Saideira: grupos, rolês, leitura de comanda com Claude, livro de dívidas e cobranças Pix.",
+  "description": "API do DANFE: grupos, rolês, leitura de comanda com Claude, livro de dívidas e cobranças Pix.",
   "type": "module",
   "scripts": {
     "dev": "tsx --env-file-if-exists=../../.env src/servidor.ts",

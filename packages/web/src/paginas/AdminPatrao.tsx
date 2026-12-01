@@ -25,7 +25,7 @@ const COMANDAS_DE_TESTE = [
   { id: 'rodizio', href: '/demo-cardapio.html', nome: 'Cardápio de rodízio de esfihas', dica: 'Pro pedido da mesa: rodízio sem preço, bebidas e sobremesas à parte.' },
 ];
 
-/** /administracaopatrao — quem pode usar a Saideira (allowlist do beta fechado). */
+/** /administracaopatrao — quem pode usar o DANFE (allowlist do beta fechado). */
 export function AdminPatrao() {
   const avisos = useAvisos();
   const [senha, setSenha] = useState(() => sessionStorage.getItem(CHAVE) ?? '');
@@ -93,7 +93,7 @@ export function AdminPatrao() {
   };
 
   const remover = async (n: Numero) => {
-    if (!window.confirm(`Tirar ${n.nome ?? n.telefoneExibicao} da Saideira? Os aparelhos dele saem na hora.`)) return;
+    if (!window.confirm(`Tirar ${n.nome ?? n.telefoneExibicao} do DANFE? Os aparelhos dele saem na hora.`)) return;
     try {
       await chamar('DELETE', `/api/admin/allowlist/${n.telefone}`);
       await carregar();
@@ -106,7 +106,7 @@ export function AdminPatrao() {
     return (
       <main className="pagina" style={{ display: 'grid', alignContent: 'center', minHeight: '100dvh', gap: 18 }}>
         <h1 className="letreiro" style={{ textAlign: 'center' }}>
-          <span className="sobre">Saideira</span>
+          <span className="sobre">DANFE</span>
           Painel do patrão
         </h1>
         <section className="quadro cartao coluna">

@@ -159,7 +159,7 @@ function TelaNumero({ motivo }: { motivo: string | null }) {
       <header style={{ textAlign: 'center', display: 'grid', gap: 6 }}>
         <span className="discreto">racha a conta do boteco</span>
         <h1 className="letreiro" style={{ fontSize: '3rem', margin: 0 }}>
-          Saideira
+          DANFE
         </h1>
       </header>
       <section className="quadro cartao coluna" style={{ gap: 14 }}>
@@ -189,7 +189,7 @@ function TelaNumero({ motivo }: { motivo: string | null }) {
         )}
       </section>
       <p className="mini" style={{ textAlign: 'center', margin: 0 }}>
-        A Saideira está só pra galera por enquanto. Se um amigo que já usa cadastrar seu número, você entra.
+        O DANFE está só pra galera por enquanto. Se um amigo que já usa cadastrar seu número, você entra.
       </p>
     </main>
   );

@@ -35,7 +35,7 @@ export function Inicio() {
       <header style={{ textAlign: 'center', padding: '36px 0 4px', display: 'grid', gap: 12, justifyItems: 'center' }}>
         <img src="/icone.svg" alt="" width={104} height={104} />
         <h1 className="letreiro" style={{ fontSize: '3.4rem' }}>
-          Saideira
+          DANFE
         </h1>
         <p className="giz" style={{ margin: 0, fontSize: '1.25rem' }}>
           tira a foto da comanda, <span className="sublinhado">o resto é com a gente</span>

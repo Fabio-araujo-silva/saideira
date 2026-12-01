@@ -24,7 +24,7 @@ export function Galera() {
   const link = `${window.location.origin}/g/${slug}`;
 
   const convidar = async () => {
-    const texto = `Bora dividir as contas do *${grupo.data.grupo.nome}* no Saideira 🍻\n${link}\nO PIN eu te passo aqui.`;
+    const texto = `Bora dividir as contas do *${grupo.data.grupo.nome}* no DANFE 🍻\n${link}\nO PIN eu te passo aqui.`;
     if (navigator.share) await navigator.share({ text: texto }).catch(() => undefined);
     else {
       if (await copiarTexto(texto)) avisos.mostrar('Convite copiado!');
@@ -187,7 +187,7 @@ export function FormMembro({ slug, membro, aoTerminar }: { slug: string; membro:
     <div className="coluna">
       {!membro && (
         <p className="mini" style={{ margin: 0 }}>
-          {achou ? `Achei: ${achou} já está na Saideira. Os dados vieram prontos.` : telefone ? 'Número novo por aqui. Qual o nome?' : 'Sem WhatsApp: só o nome já serve.'}
+          {achou ? `Achei: ${achou} já está no DANFE. Os dados vieram prontos.` : telefone ? 'Número novo por aqui. Qual o nome?' : 'Sem WhatsApp: só o nome já serve.'}
         </p>
       )}
       <div className="linha" style={{ alignItems: 'end' }}>

@@ -2,7 +2,7 @@
   "name": "@saideira/nucleo",
   "version": "0.1.0",
   "private": true,
-  "description": "Regras de negócio puras da Saideira: divisão da conta, livro de dívidas, planejamento de cobranças, Pix e mensagens.",
+  "description": "Regras de negócio puras do DANFE: divisão da conta, livro de dívidas, planejamento de cobranças, Pix e mensagens.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

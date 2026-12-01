@@ -145,7 +145,7 @@ export function PaginaPublica() {
       )}
 
       <p className="mini" style={{ textAlign: 'center' }}>
-        conta rachada pela <strong>Saideira</strong>
+        conta rachada pelo <strong>DANFE</strong>
       </p>
     </main>
   );

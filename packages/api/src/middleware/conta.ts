@@ -28,7 +28,7 @@ export const exigirConta = createMiddleware<Ambiente>(async (c, next) => {
     .where(eq(contas.tokenHash, hashToken(token)))
     .limit(1);
   if (!linha) throw new ErroApi(401, 'conta_necessaria', 'Entra com o seu número de novo.');
-  if (!linha.liberado) throw new ErroApi(403, 'nao_liberado', 'Seu número não está mais liberado na Saideira.');
+  if (!linha.liberado) throw new ErroApi(403, 'nao_liberado', 'Seu número não está mais liberado no DANFE.');
 
   const momento = agora();
   if (momento.getTime() - linha.conta.ultimoUsoEm.getTime() > INTERVALO_ULTIMO_USO_MS) {

@@ -307,7 +307,7 @@ export async function fecharRole(
       credor: porId.get(c.credorId)!,
       devedor: porId.get(c.devedorId)!,
       grupo: p.grupo,
-      descricao: `${feito.role.nome} — Saideira`,
+      descricao: `${feito.role.nome} — DANFE`,
     });
     cobrancaPorId.set(cobranca.id, cobranca);
     if (aviso) avisos.push(aviso);

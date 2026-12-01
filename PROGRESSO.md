@@ -1,4 +1,4 @@
-# Progresso da Saideira
+# Progresso do DANFE
 
 Arquivo vivo para retomar o trabalho. Atualizado em 28/11/2026 (noite).
 
@@ -70,7 +70,7 @@ Vitest no Windows: `pool: 'threads'` e redirecionar a saída para arquivo (pipe 
 3. Lembretes automáticos (hoje é por botão): job que lista cobranças pendentes há N dias.
 4. Prints no README.
 
-## Pendências fora da Saideira
+## Pendências fora do DANFE
 
 - ✅ Tabela "Featured projects" do README do perfil atualizada (saideira, gpt-ponte, kinect-2-dance,
   resumo.com, ofensiva, maestro). D420 ficou de fora de propósito (descompilação de software

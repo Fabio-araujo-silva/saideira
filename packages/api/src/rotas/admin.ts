@@ -9,7 +9,7 @@ import { numeroDaAllowlist } from '../dominio/allowlist';
 import { ErroApi, invalido } from '../erros';
 import { iguaisEmTempoConstante } from '../seguranca/tokens';
 
-/** Painel do patrão (/administracaopatrao): quem pode usar a Saideira. */
+/** Painel do patrão (/administracaopatrao): quem pode usar o DANFE. */
 export const rotasAdmin = new Hono<Ambiente>();
 
 const JANELA_ADMIN_MS = 15 * 60_000;

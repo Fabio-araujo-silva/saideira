@@ -2,7 +2,7 @@
   <img src="packages/web/public/icone.svg" width="96" alt="Copo americano de chope" />
 </p>
 
-<h1 align="center">Saideira</h1>
+<h1 align="center">DANFE</h1>
 
 <p align="center"><b>Racha a conta do boteco sem esforço.</b><br/>
 Tira a foto da comanda, toca em quem consumiu o quê, e cada um recebe no WhatsApp o Pix com o valor certo.</p>
@@ -10,7 +10,7 @@ Tira a foto da comanda, toca em quem consumiu o quê, e cada um recebe no WhatsA
 <p align="center"><a href="https://saideira-chi.vercel.app"><b>🍻 Abrir o app: saideira-chi.vercel.app</b></a></p>
 
 <p align="center">
-  <a href="docs/demo.mp4"><img src="docs/demo-capa.png" width="300" alt="Demo da Saideira em 30 segundos: comanda, de quem é, microfone, serviço, extrato por pessoa e Pix no zap" /></a><br/>
+  <a href="docs/demo.mp4"><img src="docs/demo-capa.png" width="300" alt="Demo do DANFE em 30 segundos: comanda, de quem é, microfone, serviço, extrato por pessoa e Pix no zap" /></a><br/>
   <sub>▶ <a href="docs/demo.mp4">Assistir a demo (30 s)</a></sub>
 </p>
 

@@ -56,7 +56,7 @@ if (existsSync(pastaWeb)) {
 }
 
 serve({ fetch: app.fetch, port: config.porta }, (info) => {
-  console.log(`🍺 Saideira na porta ${info.port} (${conexao.tipo}${config.anthropicApiKey ? ', IA ligada' : ', IA desligada'}${config.elevenLabsApiKey ? ', ouvido ElevenLabs' : ''})`);
+  console.log(`🍺 DANFE na porta ${info.port} (${conexao.tipo}${config.anthropicApiKey ? ', IA ligada' : ', IA desligada'}${config.elevenLabsApiKey ? ', ouvido ElevenLabs' : ''})`);
 });
 
 for (const sinal of ['SIGINT', 'SIGTERM', 'SIGBREAK'] as const) {

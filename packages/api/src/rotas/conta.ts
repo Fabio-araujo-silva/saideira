@@ -42,7 +42,7 @@ rotasConta.post('/api/conta/entrar', async (c) => {
   const [liberado] = await db.select().from(allowlist).where(eq(allowlist.telefone, numero)).limit(1);
   if (!liberado) {
     await db.insert(tentativasConta).values({ ip, telefone: numero, sucesso: false, criadoEm: momento });
-    throw new ErroApi(403, 'nao_liberado', 'Seu número ainda não está liberado. A Saideira está só pra galera por enquanto: pede pra um amigo que já usa te cadastrar.');
+    throw new ErroApi(403, 'nao_liberado', 'Seu número ainda não está liberado. O DANFE está só pra galera por enquanto: pede pra um amigo que já usa te cadastrar.');
   }
 
   // Número liberado: agora é a vez do PIN pessoal.

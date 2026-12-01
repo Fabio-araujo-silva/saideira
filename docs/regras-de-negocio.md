@@ -1,4 +1,4 @@
-# Regras de negócio da Saideira
+# Regras de negócio do DANFE
 
 Este documento é a fonte da verdade sobre *como o dinheiro anda* no app.
 Toda regra aqui tem teste em `packages/nucleo`.

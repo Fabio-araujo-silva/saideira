@@ -2,7 +2,7 @@
   "name": "@saideira/web",
   "version": "0.1.0",
   "private": true,
-  "description": "App da Saideira: vidro líquido com cara de boteco.",
+  "description": "App do DANFE: vidro líquido com cara de boteco.",
   "type": "module",
   "scripts": {
     "dev": "vite",

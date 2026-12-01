@@ -484,7 +484,7 @@ export const atividades = pgTable(
 // Beta fechado: allowlist de números e contas de aparelho
 // ---------------------------------------------------------------------------
 
-/** Números liberados pra usar a Saideira (o admin põe; quem já usa convida). */
+/** Números liberados pra usar o DANFE (o admin põe; quem já usa convida). */
 export const allowlist = pgTable('allowlist', {
   /** Formato do WhatsApp (só dígitos, com 55). */
   telefone: text('telefone').primaryKey(),

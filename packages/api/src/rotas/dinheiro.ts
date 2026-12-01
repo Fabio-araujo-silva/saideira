@@ -265,7 +265,7 @@ rotasDinheiro.post('/cobrancas', async (c) => {
     return { nova: nova!, encerrar, composicao: r.composicao };
   });
 
-  const { cobranca, aviso } = await emitirPix(deps, criada.nova, { credor, devedor, grupo, descricao: 'Acerto — Saideira' });
+  const { cobranca, aviso } = await emitirPix(deps, criada.nova, { credor, devedor, grupo, descricao: 'Acerto — DANFE' });
   if (criada.encerrar.length) {
     for (const antiga of await db.select().from(cobrancas).where(inArray(cobrancas.id, criada.encerrar))) await cancelarPixNoMercadoPago(deps, antiga);
   }
