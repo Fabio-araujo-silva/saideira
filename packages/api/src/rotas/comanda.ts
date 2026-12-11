@@ -2,26 +2,26 @@ import { emojiDoItem, Fracao, normalizarPorcoes, type Porcao } from '@saideira/n
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { lerCorpo, membroObrigatorio, type Ambiente } from '../ambiente';
+import { lerCorpo, membroObrigatorio, type Ambiente, type Ctx } from '../ambiente';
 import type { Executor } from '../db/cliente';
 import { comandas, itens, roles } from '../db/schema';
 import { gastarUsoIa } from '../dominio/allowlist';
 import { registrarAtividade } from '../dominio/atividades';
-import { itensDoRole, membrosDoGrupo, participantesDoRole, roleDoGrupo } from '../dominio/carregar';
+import { itensDoRole, membrosDoGrupo, participantesDoRole, roleDoGrupo, type Role } from '../dominio/carregar';
 import { exigirAberto, exigirAdminDoRole, roleCompleto, tocarRole } from '../dominio/roles';
 import { ErroApi, naoEncontrado } from '../erros';
-import type { AtribuicaoIa, HistoricoConsumo, ImagemComanda, ItemParaIa, PessoaParaIa } from '../servicos/ia';
+import type { AtribuicaoIa, HistoricoConsumo, ImagemComanda, ItemParaIa, PessoaParaIa, ServicoIA } from '../servicos/ia';
 import { pedidosDoRole } from './pedido';
 
 /** Comanda e IA. Montadas em /api/grupos/:slug/roles/:roleId. */
 export const rotasComanda = new Hono<Ambiente>();
 
-const EsquemaImagem = z.object({
+export const EsquemaImagem = z.object({
   base64: z.string().min(16).max(11_000_000),
   tipoMidia: z.enum(['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
 });
 
-function iaObrigatoria(ia: Ambiente['Variables']['deps']['ia']) {
+export function iaObrigatoria(ia: Ambiente['Variables']['deps']['ia']) {
   if (!ia) throw new ErroApi(503, 'ia_desligada', 'A leitura automática está desligada neste servidor. Dá para digitar os itens.');
   return ia;
 }
@@ -31,15 +31,23 @@ function iaObrigatoria(ia: Ambiente['Variables']['deps']['ia']) {
  * conferir depois); os itens lidos entram no fim da lista, sem dono.
  */
 rotasComanda.post('/comandas', async (c) => {
-  const { db, agora } = c.get('deps');
+  const { db } = c.get('deps');
   const ia = iaObrigatoria(c.get('deps').ia);
-  const grupo = c.get('grupo');
-  const eu = membroObrigatorio(c);
-  const role = await roleDoGrupo(db, grupo.id, c.req.param('roleId')!);
+  const role = await roleDoGrupo(db, c.get('grupo').id, c.req.param('roleId')!);
   exigirAberto(role);
   const { imagens } = await lerCorpo(c, z.object({ imagens: z.array(EsquemaImagem).min(1).max(4) }));
-
   await gastarUsoIa(c);
+  return c.json(await lerComandaNoRole(c, ia, role, imagens as ImagemComanda[]));
+});
+
+/**
+ * Lê a comanda e põe os itens no rolê (quem chama já cobrou o uso de IA).
+ * Serve a rota da comanda e a da foto única (que descobre se é comanda ou cardápio).
+ */
+export async function lerComandaNoRole(c: Ctx, ia: ServicoIA, role: Role, imagens: ImagemComanda[]) {
+  const { db, agora } = c.get('deps');
+  const grupo = c.get('grupo');
+  const eu = membroObrigatorio(c);
   const linhas = await db
     .insert(comandas)
     .values(imagens.map((img) => ({ roleId: role.id, imagem: Buffer.from(img.base64, 'base64'), tipoMidia: img.tipoMidia, enviadaPor: eu.id })))
@@ -49,7 +57,7 @@ rotasComanda.post('/comandas', async (c) => {
 
   let lida;
   try {
-    lida = await ia.lerComanda(imagens as ImagemComanda[]);
+    lida = await ia.lerComanda(imagens);
   } catch (erro) {
     await db
       .update(comandas)
@@ -110,11 +118,11 @@ rotasComanda.post('/comandas', async (c) => {
     });
   });
 
-  return c.json({
+  return {
     ...(await roleCompleto(db, await roleDoGrupo(db, grupo.id, role.id))),
     leitura: { problemas: lida.problemas, observacoes: lida.observacoes, itensLidos: lida.itens.length },
-  });
-});
+  };
+}
 
 rotasComanda.get('/comandas/:comandaId/imagem', async (c) => {
   const { db } = c.get('deps');

@@ -106,7 +106,6 @@ rotasPedido.get('/pedido', async (c) => {
  * Com `juntar`, os itens novos entram no cardápio que já existe (mais fotos).
  */
 rotasPedido.post('/pedido/cardapio/ler', async (c) => {
-  const { db, agora } = c.get('deps');
   const ia = iaObrigatoria(c.get('deps').ia);
   const role = await contexto(c);
   exigirAberto(role);
@@ -119,27 +118,48 @@ rotasPedido.post('/pedido/cardapio/ler', async (c) => {
   return stream(c, async (s) => {
     const enviar = (evento: Record<string, unknown>) => s.write(`${JSON.stringify(evento)}\n`);
     await enviar({ etapa: 'recebido', fotos: imagens.length });
-    await enviar({ etapa: 'lendo' });
-    try {
-      const escritas: Promise<unknown>[] = [];
-      const lido = await ia.lerCardapio(imagens as ImagemComanda[], (item) => {
-        escritas.push(enviar({ etapa: 'item', item }));
-      });
-      await Promise.all(escritas);
-      if (!lido.legivel) {
-        await enviar({ etapa: 'erro', mensagem: 'Não consegui ler um cardápio nessa foto. Tenta mais de perto, com luz, ou fala os itens.' });
-        return;
-      }
-      const antes = juntar ? ((await cardapioDo(db, role.id)) ?? []) : [];
-      const itens = juntar ? juntarCardapios(antes, lido.itens) : lido.itens;
-      await salvarCardapio(db, role.id, itens, agora(), lido.modelo);
-      await tocarRole(db, role.id);
-      await enviar({ etapa: 'pronto', novos: itens.length - antes.length, total: itens.length, estado: await estadoDoPedido(db, role.id) });
-    } catch (erro) {
-      await enviar({ etapa: 'erro', mensagem: erro instanceof Error ? erro.message : 'Não deu pra ler o cardápio agora.' });
-    }
+    await lerCardapioAoVivo(c, ia, role.id, imagens as ImagemComanda[], juntar, enviar);
   });
 });
+
+/**
+ * Lê o cardápio mandando cada passo pra tela (quem chama já cobrou o uso de IA):
+ * { etapa: 'lendo' } → { etapa: 'item', item }… → { etapa: 'pronto', … } ou { etapa: 'erro', … }.
+ */
+export async function lerCardapioAoVivo(
+  c: Ctx,
+  ia: NonNullable<Ambiente['Variables']['deps']['ia']>,
+  roleId: string,
+  imagens: ImagemComanda[],
+  juntar: boolean,
+  enviar: (evento: Record<string, unknown>) => Promise<unknown>,
+) {
+  const { db, agora } = c.get('deps');
+  await enviar({ etapa: 'lendo' });
+  try {
+    const escritas: Promise<unknown>[] = [];
+    const lido = await ia.lerCardapio(imagens, (item) => {
+      escritas.push(enviar({ etapa: 'item', item }));
+    });
+    await Promise.all(escritas);
+    if (!lido.legivel) {
+      await enviar({ etapa: 'erro', mensagem: 'Não consegui ler um cardápio nessa foto. Tenta mais de perto, com luz, ou fala os itens.' });
+      return;
+    }
+    const antes = juntar ? ((await cardapioDo(db, roleId)) ?? []) : [];
+    const itens = juntar ? juntarCardapios(antes, lido.itens) : lido.itens;
+    await salvarCardapio(db, roleId, itens, agora(), lido.modelo);
+    await tocarRole(db, roleId);
+    await enviar({ etapa: 'pronto', tipo: 'cardapio', novos: itens.length - antes.length, total: itens.length, estado: await estadoDoPedido(db, roleId) });
+  } catch (erro) {
+    await enviar({ etapa: 'erro', mensagem: erro instanceof Error ? erro.message : 'Não deu pra ler o cardápio agora.' });
+  }
+}
+
+/** Já tem cardápio com item? Foto nova completa ele em vez de trocar. */
+export async function temCardapio(db: Executor, roleId: string) {
+  return Boolean((await cardapioDo(db, roleId))?.length);
+}
 
 /** Cardápio corrigido na mão (a lista inteira). */
 rotasPedido.put('/pedido/cardapio', async (c) => {
