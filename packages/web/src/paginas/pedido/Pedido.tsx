@@ -1,12 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useMemo, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router';
 import { api } from '../../api/cliente';
 import { chaves, useGrupo, useRole } from '../../api/consultas';
 import type { Membro, RoleCompleto } from '../../api/tipos';
 import { Avatar } from '../../componentes/Avatar';
 import { useAvisos } from '../../componentes/Avisos';
 import { Carregando, Folha } from '../../componentes/Controles';
+import { useEscolherFoto } from '../../componentes/EscolherFoto';
 import { Icone } from '../../componentes/Icone';
 import { dataHora, vibrar } from '../../util/formato';
 import { Microfone } from '../role/Microfone';
@@ -31,14 +32,19 @@ export function Pedido() {
     queryKey: chavePedido(slug, roleId),
     queryFn: () => api<EstadoPedido>('GET', `/api/grupos/${slug}/roles/${roleId}/pedido`, { slug }),
   });
-  const inputFoto = useRef<HTMLInputElement>(null);
   const [leitura, setLeitura] = useState<{ arquivos: File[]; juntar: boolean } | null>(null);
-  const [revisando, setRevisando] = useState<{ novos: number | null } | null>(null);
+  // vindo da foto do rolê (a IA viu que era cardápio): já abre conferindo os itens
+  const veioDaFoto = (useLocation().state as { revisar?: number } | null)?.revisar;
+  const [revisando, setRevisando] = useState<{ novos: number | null } | null>(veioDaFoto != null ? { novos: veioDaFoto } : null);
   const [passando, setPassando] = useState<number | null>(null);
   const [vendo, setVendo] = useState<string | null>(null);
   const [fechando, setFechando] = useState(false);
   const [mexendoMesa, setMexendoMesa] = useState(false);
 
+  const foto = useEscolherFoto((arquivos) => {
+    setRevisando(null);
+    setLeitura({ arquivos, juntar: Boolean(pedido.data?.cardapio?.length) });
+  });
   const membros = useMemo(() => new Map<string, Membro>((grupo.data?.membros ?? []).map((m) => [m.id, m])), [grupo.data?.membros]);
   const guardar = (e: EstadoPedido) => cliente.setQueryData(chavePedido(slug, roleId), e);
 
@@ -53,12 +59,6 @@ export function Pedido() {
   // O áudio é de quem criou o rolê (os outros corrigem na mão).
   const souAdmin = !r.criadoPor || r.criadoPor === grupo.data.eu?.id;
 
-  const fotos = (lista: FileList | null) => {
-    if (!lista?.length) return;
-    setRevisando(null);
-    setLeitura({ arquivos: [...lista], juntar: Boolean(cardapio?.length) });
-    if (inputFoto.current) inputFoto.current.value = '';
-  };
 
   const comecarRodada = async () => {
     try {
@@ -122,7 +122,7 @@ export function Pedido() {
         </h1>
       </header>
 
-      <input ref={inputFoto} type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => fotos(e.target.files)} />
+      {foto.entradas}
 
       {leitura ? (
         <LeituraCardapio
@@ -147,7 +147,7 @@ export function Pedido() {
           transcricao={Boolean(grupo.data.recursos.transcricao)}
           comVoz={souAdmin && temIa}
           aoMudar={guardar}
-          aoMaisFotos={() => inputFoto.current?.click()}
+          aoMaisFotos={foto.abrirGaleria}
           aoPronto={() => setRevisando(null)}
         />
       ) : !cardapio ? (
@@ -159,8 +159,11 @@ export function Pedido() {
           <p className="discreto" style={{ margin: 0, maxWidth: 330 }}>
             Pode ser mais de uma foto. A IA monta a lista e cada um escolhe o seu passando o celular. No fim sai o pedido da mesa pro garçom.
           </p>
-          <button className="botao botao--chope botao--grande" onClick={() => inputFoto.current?.click()} disabled={!temIa}>
+          <button className="botao botao--chope botao--grande" onClick={foto.tirarFoto} disabled={!temIa}>
             <Icone nome="camera" tam={26} /> Tirar foto do cardápio
+          </button>
+          <button className="botao botao--texto" onClick={foto.abrirGaleria} disabled={!temIa}>
+            ou pega da galeria
           </button>
           {temIa && souAdmin && (
             <Microfone
