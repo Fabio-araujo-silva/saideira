@@ -53,7 +53,12 @@ Toda regra aqui tem teste em `packages/nucleo`.
   - **algumas pessoas** (divide igual entre elas);
   - **por unidade** (das 6 cervejas, João tomou 2, Maria 3 e 1 foi de todos).
 - O que ninguém assumiu fica **pendente**; um toque manda "o resto é comum".
-- Descontos (valor negativo) vão, por padrão, proporcionais ao consumo de cada um.
+- **Cupons/descontos e taxas (entrega, frete, embalagem, taxa do app) não são itens de ninguém**
+  (decisão do Fabio, 10/12/2026): aparecem na lista, dá pra editar valor e nome, mas não têm
+  "de quem é?" e ninguém marca. Entram sempre na conta de todo mundo, **proporcional ao consumo**
+  de cada um; se a turma quiser diferente, escolhe "igual pra todos" nas Configurações (vale pros
+  rolês novos) ou tocando no cupom/taxa do rolê aberto. Taxa não entra na base do serviço.
+- Rodízio: a mesa sempre pegou o rodízio normal; o rodízio em si não vira opção de comida no cardápio.
 
 ## 4. Taxa de serviço e couvert
 

@@ -29,6 +29,16 @@ primeiro item até a pessoa aprender, **microfone grande** em destaque e botões
 `ItemEditor.tsx` e `Garcom.tsx`; entraram `QuemConsumiu.tsx` e `Microfone.tsx`. As rotas da API de
 editar/criar item continuam existindo (não usadas pela tela).
 
+## Cupom e taxa de entrega não são de ninguém (10/12/2026)
+
+Novo tipo de item `taxa` (entrega, frete, embalagem, taxa do app) junto do `desconto`: são
+**ajustes** (`ehAjuste` no núcleo). Editáveis, mas sem "de quem é?", sem pincel, sem IA e sem
+marcação do convidado; a API grava sempre sem porções. Divisão: proporcional ao consumo por
+padrão (`configDivisao.descontos` / `taxas`), "igual pra todos" nas Configurações (padrão do
+grupo pros rolês novos) ou tocando no cupom/taxa do rolê. Taxa fora da base do serviço, linha
+própria no extrato e no zap (`taxaCentavos`). Migração 0009 (check do tipo). A IA lê taxa de
+entrega como `taxa`. Testado no Chromium headless (Playwright) com conta de teste local.
+
 ## Uma foto só, galeria e foto da comanda (10/12/2026)
 
 Pedidos do Fabio, testados no Chrome com a IA de verdade:
