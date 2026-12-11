@@ -10,6 +10,7 @@ import { rotasConta } from './rotas/conta';
 import { rotasAcesso } from './rotas/acesso';
 import { rotasGrupo } from './rotas/grupo';
 import { rotasComanda } from './rotas/comanda';
+import { rotasFotos } from './rotas/fotos';
 import { rotasPedido } from './rotas/pedido';
 import { rotasConvite } from './rotas/convite';
 import { rotasDinheiro } from './rotas/dinheiro';
@@ -62,6 +63,7 @@ export function criarApp(deps: Dependencias) {
   grupo.route('/roles/:roleId', rotasItens);
   grupo.route('/roles/:roleId', rotasComanda);
   grupo.route('/roles/:roleId', rotasPedido);
+  grupo.route('/roles/:roleId', rotasFotos);
   grupo.route('/roles/:roleId', rotasFechamento);
   grupo.route('/', rotasDinheiro);
   grupo.route('/mp', rotasMercadoPagoGrupo);
