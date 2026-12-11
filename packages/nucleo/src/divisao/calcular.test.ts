@@ -271,6 +271,59 @@ describe('calcularDivisao — descontos', () => {
   });
 });
 
+describe('calcularDivisao — taxas e cupons (ajustes)', () => {
+  const pedido = () => [
+    item('Pizza grande', 1, 6000, [de(1, 'ana')]),
+    item('Refri', 1, 2000, [de(1, 'bia')]),
+    item('Taxa de entrega', 1, 800, [], { tipo: 'taxa' }),
+    item('Cupom PRIMEIRA', 1, -1600, [], { tipo: 'desconto' }),
+  ];
+
+  it('taxa e cupom vão proporcionais ao consumo, sem precisar de dono', () => {
+    const r = calcularDivisao({ participantes: ['ana', 'bia'], itens: pedido(), config: semServico });
+    const p = partesPorId(r);
+    expect(p.ana!.taxaCentavos).toBe(600);
+    expect(p.bia!.taxaCentavos).toBe(200);
+    expect(p.ana!.descontoCentavos).toBe(-1200);
+    expect(p.bia!.descontoCentavos).toBe(-400);
+    expect(p.ana!.totalCentavos).toBe(5400);
+    expect(p.bia!.totalCentavos).toBe(1800);
+    expect(p.ana!.consumoCentavos).toBe(6000);
+    expect(r.pendencias).toEqual([]);
+    expect(r.fechado).toBe(true);
+    expect(r.totalContaCentavos).toBe(7200);
+  });
+
+  it('taxa não entra na base do serviço', () => {
+    const r = calcularDivisao({
+      participantes: ['ana'],
+      itens: [item('Prato', 1, 5000, [de(1, 'ana')]), item('Taxa de entrega', 1, 1000, [], { tipo: 'taxa', incideServico: true })],
+      config: comServico,
+    });
+    expect(r.servicoTotalCentavos).toBe(500);
+  });
+
+  it('taxa ignora porções (ninguém consome taxa)', () => {
+    const r = calcularDivisao({
+      participantes: ['ana', 'bia'],
+      itens: [item('Prato', 1, 4000, [de(1, 'ana'), ]), item('Prato 2', 1, 4000, [de(1, 'bia')]), item('Taxa', 1, 1000, [de(1, 'ana')], { tipo: 'taxa' })],
+      config: semServico,
+    });
+    const p = partesPorId(r);
+    expect(p.ana!.taxaCentavos).toBe(500);
+    expect(p.bia!.taxaCentavos).toBe(500);
+  });
+
+  it('config igual divide a taxa igual e o cupom igual', () => {
+    const r = calcularDivisao({ participantes: ['ana', 'bia'], itens: pedido(), config: { ...semServico, taxas: 'igual', descontos: 'igual' } });
+    const p = partesPorId(r);
+    expect(p.ana!.taxaCentavos).toBe(400);
+    expect(p.bia!.taxaCentavos).toBe(400);
+    expect(p.ana!.descontoCentavos).toBe(-800);
+    expect(p.ana!.totalCentavos + p.bia!.totalCentavos).toBe(7200);
+  });
+});
+
 describe('calcularDivisao — extrato por pessoa', () => {
   it('junta porções do mesmo item numa linha só', () => {
     const r = calcularDivisao({
