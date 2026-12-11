@@ -50,8 +50,9 @@ function normalizar(texto: string): string {
 }
 
 /** Emoji pelo nome do item; sempre devolve um (genérico quando não reconhece). */
-export function emojiDoItem(descricao: string, tipo: 'consumo' | 'couvert' | 'desconto' = 'consumo'): string {
+export function emojiDoItem(descricao: string, tipo: 'consumo' | 'couvert' | 'desconto' | 'taxa' = 'consumo'): string {
   if (tipo === 'couvert') return '🎵';
+  if (tipo === 'taxa') return '🛵';
   if (tipo === 'desconto') return '🏷️';
   const texto = normalizar(descricao);
   if (/\b(couvert|musica|banda)\b/.test(texto)) return '🎵';

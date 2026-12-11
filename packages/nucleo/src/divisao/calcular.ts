@@ -1,6 +1,7 @@
 import type { Centavos } from '../dinheiro/centavos';
 import { Fracao } from '../dinheiro/fracao';
 import { arredondarPorMaioresRestos, ratearExato } from '../dinheiro/rateio';
+import { ehAjuste } from './tipos';
 import type {
   Aviso,
   EntradaDivisao,
@@ -20,6 +21,7 @@ interface PorcaoResolvida {
 interface Acumulador {
   consumo: Fracao;
   desconto: Fracao;
+  taxa: Fracao;
   servico: Fracao;
   baseServico: Fracao;
   linhas: LinhaParte[];
@@ -34,7 +36,9 @@ interface Acumulador {
  * 3. Serviço incide nos itens marcados; proporcional à base de cada um por
  *    padrão, ou igual entre todos. Quem não paga serviço tem a parte tirada
  *    da conta.
- * 4. Descontos sem dono vão proporcionais ao consumo (ou iguais).
+ * 4. Ajustes (descontos e taxas de entrega/embalagem) não são de ninguém:
+ *    vão proporcionais ao consumo (ou iguais, conforme config). Desconto
+ *    antigo com porções explícitas ainda respeita as porções.
  * 5. Tudo em frações exatas; arredonda só no fim por maiores restos, então a
  *    soma das partes + pendência = total da conta, centavo por centavo.
  */
@@ -48,7 +52,7 @@ export function calcularDivisao(entrada: EntradaDivisao): ResultadoDivisao {
   const acc = new Map<IdMembro, Acumulador>(
     participantes.map((id) => [
       id,
-      { consumo: Fracao.ZERO, desconto: Fracao.ZERO, servico: Fracao.ZERO, baseServico: Fracao.ZERO, linhas: [] },
+      { consumo: Fracao.ZERO, desconto: Fracao.ZERO, taxa: Fracao.ZERO, servico: Fracao.ZERO, baseServico: Fracao.ZERO, linhas: [] },
     ]),
   );
 
@@ -56,7 +60,7 @@ export function calcularDivisao(entrada: EntradaDivisao): ResultadoDivisao {
   let baseServicoTotal = Fracao.ZERO;
   let basePendente = Fracao.ZERO;
   let pendenteItens = Fracao.ZERO;
-  const descontosSemDono: ItemConta[] = [];
+  const ajustesSemDono: ItemConta[] = [];
 
   if (participantes.length === 0) {
     avisos.push({ codigo: 'sem_participantes', mensagem: 'O rolê não tem ninguém. Adicione quem foi.' });
@@ -65,14 +69,14 @@ export function calcularDivisao(entrada: EntradaDivisao): ResultadoDivisao {
   for (const item of entrada.itens) {
     totalItens += item.totalCentavos;
     const total = Fracao.de(item.totalCentavos);
-    const incide = item.incideServico ?? item.tipo === 'consumo';
+    const incide = ehAjuste(item.tipo) ? false : (item.incideServico ?? item.tipo === 'consumo');
     if (incide) baseServicoTotal = baseServicoTotal.mais(total);
     if (item.totalCentavos === 0) {
       avisos.push({ codigo: 'item_sem_valor', itemId: item.id, mensagem: `"${item.descricao}" está sem valor.` });
     }
 
-    if (item.tipo === 'desconto' && item.porcoes.length === 0) {
-      descontosSemDono.push(item);
+    if (item.tipo === 'taxa' || (item.tipo === 'desconto' && item.porcoes.length === 0)) {
+      ajustesSemDono.push(item);
       continue;
     }
 
@@ -155,8 +159,8 @@ export function calcularDivisao(entrada: EntradaDivisao): ResultadoDivisao {
   const servicoDispensadoCentavos = Number(servicoDispensado.arredondar());
   const servicoTotal = servicoCasa - servicoDispensadoCentavos;
 
-  // --- Descontos sem dono ----------------------------------------------------
-  for (const item of descontosSemDono) {
+  // --- Ajustes (descontos e taxas): proporcionais ao consumo ou iguais --------
+  for (const item of ajustesSemDono) {
     if (participantes.length === 0) {
       pendenteItens = pendenteItens.mais(Fracao.de(item.totalCentavos));
       continue;
@@ -164,7 +168,8 @@ export function calcularDivisao(entrada: EntradaDivisao): ResultadoDivisao {
     const pesos = new Map<IdMembro, Fracao>(
       participantes.map((id) => {
         const consumo = acc.get(id)!.consumo;
-        const peso = config.descontos === 'igual' ? Fracao.UM : consumo.ehNegativa() ? Fracao.ZERO : consumo;
+        const modo = item.tipo === 'taxa' ? (config.taxas ?? 'proporcional') : config.descontos;
+        const peso = modo === 'igual' ? Fracao.UM : consumo.ehNegativa() ? Fracao.ZERO : consumo;
         return [id, peso];
       }),
     );
@@ -172,11 +177,12 @@ export function calcularDivisao(entrada: EntradaDivisao): ResultadoDivisao {
     for (const [id, valor] of partes) {
       if (valor.ehZero()) continue;
       const a = acc.get(id)!;
-      a.desconto = a.desconto.mais(valor);
+      if (item.tipo === 'taxa') a.taxa = a.taxa.mais(valor);
+      else a.desconto = a.desconto.mais(valor);
       adicionarLinha(a.linhas, {
         itemId: item.id,
         descricao: item.descricao,
-        tipo: 'desconto',
+        tipo: item.tipo,
         unidades: Fracao.ZERO,
         fracaoDoItem: valor.divididoPor(item.totalCentavos === 0 ? 1 : item.totalCentavos),
         valorExato: valor,
@@ -194,28 +200,33 @@ export function calcularDivisao(entrada: EntradaDivisao): ResultadoDivisao {
   const totaisExatos = new Map<IdMembro, Fracao>();
   const servicosExatos = new Map<IdMembro, Fracao>();
   const descontosExatos = new Map<IdMembro, Fracao>();
+  const taxasExatas = new Map<IdMembro, Fracao>();
   for (const [id, a] of acc) {
-    totaisExatos.set(id, a.consumo.mais(a.servico).mais(a.desconto));
+    totaisExatos.set(id, a.consumo.mais(a.servico).mais(a.desconto).mais(a.taxa));
     servicosExatos.set(id, a.servico);
     descontosExatos.set(id, a.desconto);
+    taxasExatas.set(id, a.taxa);
   }
 
   const totais =
     participantes.length > 0 ? arredondarPorMaioresRestos(totaisExatos, alvoDistribuido, participantes) : new Map();
   const servicos = arredondarComponente(servicosExatos, participantes);
   const descontos = arredondarComponente(descontosExatos, participantes);
+  const taxas = arredondarComponente(taxasExatas, participantes);
 
   const partes: ParteMembro[] = participantes.map((id) => {
     const a = acc.get(id)!;
     const total = totais.get(id) ?? 0;
     const servico = servicos.get(id) ?? 0;
     const desconto = descontos.get(id) ?? 0;
+    const taxa = taxas.get(id) ?? 0;
     return {
       membroId: id,
       linhas: a.linhas,
-      consumoCentavos: total - servico - desconto,
+      consumoCentavos: total - servico - desconto - taxa,
       servicoCentavos: servico,
       descontoCentavos: desconto,
+      taxaCentavos: taxa,
       totalCentavos: total,
       totalExato: totaisExatos.get(id)!,
     };

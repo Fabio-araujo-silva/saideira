@@ -20,6 +20,8 @@ export interface ParteParaMensagem {
   linhas: LinhaParte[];
   servicoCentavos: Centavos;
   descontoCentavos: Centavos;
+  /** Taxa de entrega/embalagem (partes antigas não têm). */
+  taxaCentavos?: Centavos;
   totalCentavos: Centavos;
 }
 
@@ -176,7 +178,7 @@ export function resumoParaGrupo(d: {
 
 /** "• 2× Chopp — R$ 20,00", "• 1/3 Porção de fritas — R$ 12,00". */
 export function extratoParte(parte: ParteParaMensagem): string[] {
-  const consumo = parte.linhas.filter((l) => l.tipo !== 'desconto' && !l.valorExato.ehZero());
+  const consumo = parte.linhas.filter((l) => l.tipo !== 'desconto' && l.tipo !== 'taxa' && !l.valorExato.ehZero());
   const ordenadas = [...consumo].sort((a, b) => b.valorExato.comparar(a.valorExato));
   const visiveis = ordenadas.slice(0, MAX_LINHAS);
   const linhas = visiveis.map((l) => `• ${descreverLinha(l)} — ${formatarReais(Number(l.valorExato.arredondar()))}`);
@@ -186,6 +188,7 @@ export function extratoParte(parte: ParteParaMensagem): string[] {
     linhas.push(`• +${resto.length} ${resto.length === 1 ? 'item' : 'itens'} — ${formatarReais(Number(soma.arredondar()))}`);
   }
   if (parte.servicoCentavos !== 0) linhas.push(`• Serviço — ${formatarReais(parte.servicoCentavos)}`);
+  if (parte.taxaCentavos) linhas.push(`• Taxa de entrega/embalagem — ${formatarReais(parte.taxaCentavos)}`);
   if (parte.descontoCentavos !== 0) linhas.push(`• Desconto — ${formatarReais(parte.descontoCentavos)}`);
   return linhas;
 }

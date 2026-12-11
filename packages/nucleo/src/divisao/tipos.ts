@@ -21,7 +21,18 @@ export interface Porcao {
   alvo: Alvo;
 }
 
-export type TipoItem = 'consumo' | 'couvert' | 'desconto';
+/**
+ * - `consumo`/`couvert`: entram na lista e cada um diz de quem é.
+ * - `desconto` (cupom, cortesia) e `taxa` (entrega, embalagem, taxa do app):
+ *   são AJUSTES da conta. Dá pra editar, mas ninguém "consome": vão sempre
+ *   divididos no proporcional ao consumo (ou igual, se o rolê pedir).
+ */
+export type TipoItem = 'consumo' | 'couvert' | 'desconto' | 'taxa';
+
+/** Desconto e taxa não são de ninguém: entram na conta de todos pela regra do rolê. */
+export function ehAjuste(tipo: TipoItem): boolean {
+  return tipo === 'desconto' || tipo === 'taxa';
+}
 
 export interface ItemConta {
   id: string;
@@ -63,14 +74,17 @@ export interface ConfigDivisao {
    * - `todos`: viram comuns automaticamente.
    */
   sobra: 'pendente' | 'todos';
-  /** Como descontos sem porções explícitas são divididos. */
+  /** Como descontos e cupons são divididos (proporcional ao consumo é o padrão). */
   descontos: 'proporcional' | 'igual';
+  /** Como taxas (entrega, embalagem, taxa do app) são divididas. Padrão: proporcional. */
+  taxas?: 'proporcional' | 'igual';
 }
 
 export const CONFIG_DIVISAO_PADRAO: ConfigDivisao = {
   servico: { modo: 'proporcional', percentual: 10, valorFixoCentavos: null },
   sobra: 'pendente',
   descontos: 'proporcional',
+  taxas: 'proporcional',
 };
 
 export interface EntradaDivisao {
@@ -97,10 +111,12 @@ export interface LinhaParte {
 export interface ParteMembro {
   membroId: IdMembro;
   linhas: LinhaParte[];
-  /** Consumo + couvert, sem serviço nem descontos. */
+  /** Consumo + couvert, sem serviço, descontos nem taxas. */
   consumoCentavos: Centavos;
   servicoCentavos: Centavos;
   descontoCentavos: Centavos;
+  /** Taxa de entrega, embalagem… (positiva). */
+  taxaCentavos: Centavos;
   totalCentavos: Centavos;
   /** Valores exatos antes de arredondar (para auditoria e testes). */
   totalExato: Fracao;
