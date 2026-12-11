@@ -29,6 +29,20 @@ primeiro item até a pessoa aprender, **microfone grande** em destaque e botões
 `ItemEditor.tsx` e `Garcom.tsx`; entraram `QuemConsumiu.tsx` e `Microfone.tsx`. As rotas da API de
 editar/criar item continuam existindo (não usadas pela tela).
 
+## Uma foto só, galeria e foto da comanda (10/12/2026)
+
+Pedidos do Fabio, testados no Chrome com a IA de verdade:
+- **Um botão de foto só** no rolê: `POST /roles/:id/fotos` (NDJSON) primeiro pergunta à IA se é
+  comanda, cardápio ou outro (`classificarFoto`, gasta UM uso de IA do visitante) e segue: cardápio
+  vira o pedido da mesa (abre já conferindo os itens); comanda vira a conta. Saiu o link
+  "ainda vão pedir?"; com cardápio lido, o rolê mostra o cartão "Pedido da mesa".
+- **Galeria**: `capture` fazia o Safari do iPhone abrir só a câmera. Agora "Tirar foto" (câmera)
+  + "ou pega da galeria" (`componentes/EscolherFoto.tsx`); "mais fotos" do cardápio usa a galeria.
+- **Ver a foto da comanda inteira** (rolê aberto e fechado): `paginas/role/FotosComanda.tsx`,
+  toca pra ampliar e arrastar.
+- **Rodízio não vira opção de comida**: a mesa sempre pega o rodízio normal (o valor aparece na
+  conta). O prompt manda listar só as comidas e `ehOpcaoDeRodizio` descarta "Rodízio adulto" etc.
+
 ## Visual
 
 Em 29/11/2026 o Fabio achou o vidro líquido péssimo e pediu **desenho de giz, sem liquid glass**.
