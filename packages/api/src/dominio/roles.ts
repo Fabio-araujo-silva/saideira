@@ -29,7 +29,8 @@ export function configDivisaoInicial(config: ConfigGrupo): ConfigDivisao {
   return {
     servico: { modo: config.servico.modo, percentual: config.servico.percentual, valorFixoCentavos: null },
     sobra: 'pendente',
-    descontos: 'proporcional',
+    descontos: config.descontos ?? 'proporcional',
+    taxas: config.taxas ?? 'proporcional',
   };
 }
 
@@ -73,6 +74,7 @@ export function apresentarDivisao(r: ResultadoDivisao) {
       consumoCentavos: p.consumoCentavos,
       servicoCentavos: p.servicoCentavos,
       descontoCentavos: p.descontoCentavos,
+      taxaCentavos: p.taxaCentavos,
       totalCentavos: p.totalCentavos,
       linhas: p.linhas.map((l) => ({
         itemId: l.itemId,

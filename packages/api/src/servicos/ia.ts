@@ -133,7 +133,7 @@ const EsquemaComanda = z.object({
       quantidade: z.number(),
       valor_unitario: z.number().nullable().describe('em reais, ex.: 12.9'),
       valor_total: z.number().describe('em reais; negativo para desconto'),
-      tipo: z.enum(['consumo', 'couvert', 'desconto']),
+      tipo: z.enum(['consumo', 'couvert', 'desconto', 'taxa']),
       incide_servico: z.boolean(),
     }),
   ),
@@ -225,7 +225,8 @@ Extraia cada linha de consumo exatamente como cobrada. Regras:
 - Descrição legível e curta: expanda abreviações óbvias ("PORC FRITAS" → "Porção de fritas", "REFRI LT" → "Refrigerante lata"), mantenha tamanhos e sabores.
 - "emoji": um único emoji que lembre o item (💧 água, 🍺 chopp/cerveja, 🍹 caipirinha, 🥃 dose, 🥤 refrigerante, 🧃 suco, 🍟 fritas, 🐟 peixe, 🍗 frango, 🥩 carne/espeto, 🥟 pastel, 🎵 couvert, 🏷️ desconto). Na dúvida, 🍽️.
 - Couvert artístico/couvert: tipo "couvert", incide_servico = false.
-- Descontos, cortesias e "-": tipo "desconto", valor_total negativo, incide_servico = false.
+- Descontos, cupons, cortesias e "-": tipo "desconto", valor_total negativo, incide_servico = false.
+- Taxa de entrega, frete, embalagem, taxa de serviço do app/plataforma (iFood etc.) e taxas parecidas: tipo "taxa", valor_total positivo, incide_servico = false, emoji 🛵. Ninguém consome taxa: o app divide entre todos.
 - Taxa de serviço (10%, "serviço", "gorjeta") NÃO é item: preencha servico_percentual e/ou servico_valor.
 - Itens de consumo normalmente têm incide_servico = true; marque false apenas se a comanda indicar que o item não entra no serviço.
 - Subtotal e total: copie o que estiver impresso; null se não houver.
@@ -500,13 +501,14 @@ export function paraComandaLida(saida: z.infer<typeof EsquemaComanda>): Omit<Com
     .map((i) => {
       const total = lerReais(i.valor_total) ?? 0;
       const tipo: TipoItem = i.tipo === 'desconto' || total < 0 ? 'desconto' : i.tipo;
+      const ajuste = tipo === 'desconto' || tipo === 'taxa';
       const descricao = i.descricao.trim() || 'Item';
       return {
         descricao,
         emoji: emojiValido(i.emoji) ?? emojiDoItem(descricao, tipo),
         quantidade: i.quantidade > 0 ? i.quantidade : 1,
         valorUnitarioCentavos: centavos(i.valor_unitario),
-        totalCentavos: tipo === 'desconto' ? -Math.abs(total) : total,
+        totalCentavos: tipo === 'desconto' ? -Math.abs(total) : ajuste ? Math.abs(total) : total,
         tipo,
         incideServico: tipo === 'consumo' ? i.incide_servico : false,
       };

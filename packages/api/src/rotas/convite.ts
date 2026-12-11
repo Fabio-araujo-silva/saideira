@@ -1,4 +1,4 @@
-import { emojiDoItem, normalizarPorcoes, tocarComPincel } from '@saideira/nucleo';
+import { ehAjuste, emojiDoItem, normalizarPorcoes, tocarComPincel } from '@saideira/nucleo';
 import { and, eq, isNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
@@ -169,6 +169,7 @@ rotasConvite.post('/api/convite/:codigo/marcar', async (c) => {
     .where(and(eq(itens.id, corpo.itemId), eq(itens.roleId, role.id)))
     .limit(1);
   if (!item) throw naoEncontrado('Item');
+  if (ehAjuste(item.tipo)) throw invalido('Cupom e taxa não são de ninguém: já entram na conta de todo mundo.');
   const porcoes = normalizarPorcoes(tocarComPincel(paraItemConta(item), [eu], participantes));
   await db.update(itens).set({ porcoes, sugeridoPorIa: false, atualizadoEm: agora() }).where(eq(itens.id, item.id));
   await tocarRole(db, role.id);

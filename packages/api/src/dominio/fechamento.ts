@@ -381,7 +381,7 @@ function rascunho(membroId: string, tipo: TipoEnvio, parte: ParteMembro | null):
 }
 
 export function paraMensagem(p: ParteMembro): ParteParaMensagem {
-  return { linhas: p.linhas, servicoCentavos: p.servicoCentavos, descontoCentavos: p.descontoCentavos, totalCentavos: p.totalCentavos };
+  return { linhas: p.linhas, servicoCentavos: p.servicoCentavos, descontoCentavos: p.descontoCentavos, taxaCentavos: p.taxaCentavos, totalCentavos: p.totalCentavos };
 }
 
 function textoDoEnvio(x: {
@@ -435,6 +435,7 @@ function detalheDoEnvio(r: EnvioRascunho, contexto: ContextoRole, credor: Membro
           totalCentavos: r.parte.totalCentavos,
           servicoCentavos: r.parte.servicoCentavos,
           descontoCentavos: r.parte.descontoCentavos,
+          taxaCentavos: r.parte.taxaCentavos ?? 0,
           linhas: r.parte.linhas.map((l) => ({
             descricao: l.descricao,
             unidades: l.unidades.paraNumero(),

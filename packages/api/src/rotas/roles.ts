@@ -182,6 +182,7 @@ const EsquemaEditarRole = z.object({
     .optional(),
   sobra: z.enum(['pendente', 'todos']).optional(),
   descontos: z.enum(['proporcional', 'igual']).optional(),
+  taxas: z.enum(['proporcional', 'igual']).optional(),
   impresso: z
     .object({
       subtotalCentavos: z.number().int().nullable(),
@@ -205,6 +206,7 @@ rotasRoles.patch('/:roleId', async (c) => {
     ...role.configDivisao,
     ...(corpo.sobra ? { sobra: corpo.sobra } : {}),
     ...(corpo.descontos ? { descontos: corpo.descontos } : {}),
+    ...(corpo.taxas ? { taxas: corpo.taxas } : {}),
     servico: { ...role.configDivisao.servico, ...(corpo.servico ?? {}) },
   };
   await db

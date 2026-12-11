@@ -1,4 +1,4 @@
-import { emojiDoItem, Fracao, normalizarPorcoes, type Porcao } from '@saideira/nucleo';
+import { ehAjuste, emojiDoItem, Fracao, normalizarPorcoes, type Porcao } from '@saideira/nucleo';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -137,7 +137,9 @@ rotasComanda.get('/comandas/:comandaId/imagem', async (c) => {
 });
 
 async function contextoIa(db: Executor, grupoId: string, roleId: string, euId: string) {
-  const [participantes, lista, membros] = await Promise.all([participantesDoRole(db, roleId), itensDoRole(db, roleId), membrosDoGrupo(db, grupoId)]);
+  const [participantes, todos, membros] = await Promise.all([participantesDoRole(db, roleId), itensDoRole(db, roleId), membrosDoGrupo(db, grupoId)]);
+  // desconto e taxa não são de ninguém: a IA nem vê, não tem o que atribuir
+  const lista = todos.filter((i) => !ehAjuste(i.tipo));
   const nomes = new Map(membros.map((m) => [m.id, m.nome]));
   const pessoas: PessoaParaIa[] = participantes.map((p) => ({ id: p.membroId, nome: nomes.get(p.membroId) ?? '?', souEu: p.membroId === euId }));
   const itensIa: ItemParaIa[] = lista.map((i) => ({

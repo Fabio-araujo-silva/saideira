@@ -1,4 +1,4 @@
-import { emojiDoItem, Fracao, lerReais, normalizarPorcoes, restoParaTodos, type Porcao } from '@saideira/nucleo';
+import { ehAjuste, emojiDoItem, Fracao, lerReais, normalizarPorcoes, restoParaTodos, type Porcao } from '@saideira/nucleo';
 import { and, eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -33,7 +33,7 @@ const EsquemaItem = z.object({
   /** Total da linha; se faltar, usa unitário × quantidade. */
   totalCentavos: Valor.optional(),
   valorUnitarioCentavos: Valor.nullish(),
-  tipo: z.enum(['consumo', 'couvert', 'desconto']).default('consumo'),
+  tipo: z.enum(['consumo', 'couvert', 'desconto', 'taxa']).default('consumo'),
   incideServico: z.boolean().nullish(),
   porcoes: z.array(EsquemaPorcao).optional(),
 });
@@ -42,6 +42,7 @@ function totalDaLinha(d: { totalCentavos?: number; valorUnitarioCentavos?: numbe
   let total = d.totalCentavos ?? (d.valorUnitarioCentavos != null ? Math.round(d.valorUnitarioCentavos * d.quantidade) : null);
   if (total == null) throw invalido('Informe o valor do item.');
   if (d.tipo === 'desconto') total = -Math.abs(total);
+  if (d.tipo === 'taxa') total = Math.abs(total);
   return total;
 }
 
@@ -78,7 +79,8 @@ rotasItens.post('/itens', async (c) => {
     valorUnitarioCentavos: corpo.valorUnitarioCentavos ?? null,
     tipo: corpo.tipo,
     incideServico: corpo.incideServico ?? null,
-    porcoes: corpo.porcoes ? validarPorcoes(corpo.porcoes as Porcao[], corpo.quantidade, participantes) : [],
+    // desconto e taxa não têm dono: entram na conta de todos pela regra do rolê
+    porcoes: corpo.porcoes && !ehAjuste(corpo.tipo) ? validarPorcoes(corpo.porcoes as Porcao[], corpo.quantidade, participantes) : [],
     ordem,
   });
   await tocarRole(db, role.id);
@@ -118,6 +120,8 @@ rotasItens.patch('/itens/:itemId', async (c) => {
     if (corpo.porcoes) throw erro;
     porcoes = [];
   }
+  // virou desconto ou taxa: ninguém é dono, vai pela regra do rolê
+  if (ehAjuste(tipo)) porcoes = [];
   await db
     .update(itens)
     .set({
@@ -183,6 +187,7 @@ rotasItens.post('/atribuir', async (c) => {
     for (const op of operacoes) {
       const item = porId.get(op.itemId);
       if (!item) throw naoEncontrado('Item');
+      if (ehAjuste(item.tipo)) continue;
       const porcoes = validarPorcoes(op.porcoes as Porcao[], Number(item.quantidade), participantes);
       await tx.update(itens).set({ porcoes, sugeridoPorIa: false, atualizadoEm: agora() }).where(eq(itens.id, item.id));
     }
@@ -201,7 +206,7 @@ rotasItens.post('/resto-comum', async (c) => {
   exigirAberto(role);
   await db.transaction(async (tx) => {
     for (const item of await itensDoRole(tx, role.id)) {
-      if (item.tipo === 'desconto' && item.porcoes.length === 0) continue;
+      if (ehAjuste(item.tipo)) continue;
       const novas = restoParaTodos(paraItemConta(item));
       if (novas !== item.porcoes) await tx.update(itens).set({ porcoes: novas, atualizadoEm: agora() }).where(eq(itens.id, item.id));
     }

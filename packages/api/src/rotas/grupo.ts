@@ -79,6 +79,8 @@ const EsquemaConfig = z
     servico: z.object({ modo: z.enum(['proporcional', 'igual', 'nenhum']), percentual: z.number().min(0).max(30) }),
     metodoPadrao: z.enum(['mercadopago', 'chave']),
     cidade: z.string().trim().max(40).nullable(),
+    descontos: z.enum(['proporcional', 'igual']),
+    taxas: z.enum(['proporcional', 'igual']),
   })
   .partial();
 
