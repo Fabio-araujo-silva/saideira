@@ -110,3 +110,21 @@ export async function apiAoVivo<E>(caminho: string, opcoes: { slug: string; corp
   }
   if (pendente.trim()) opcoes.aoEvento(JSON.parse(pendente) as E);
 }
+
+/** Baixa um arquivo da API (ex.: a foto da comanda) com o token do grupo. */
+export async function apiBlob(caminho: string, opcoes: { slug: string; sinal?: AbortSignal }): Promise<Blob> {
+  const headers: Record<string, string> = {};
+  const token = sessoes.de(opcoes.slug)?.token;
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const minhaConta = conta.ler();
+  if (minhaConta) headers['X-Saideira-Conta'] = minhaConta.token;
+  let resposta: Response;
+  try {
+    resposta = await fetch(caminho, { headers, signal: opcoes.sinal });
+  } catch (erro) {
+    if ((erro as Error).name === 'AbortError') throw erro;
+    throw new ErroApi(0, 'sem_rede', 'Sem conexão. Confere a internet e tenta de novo.');
+  }
+  if (!resposta.ok) throw new ErroApi(resposta.status, 'erro', 'Não deu pra abrir a foto.');
+  return resposta.blob();
+}

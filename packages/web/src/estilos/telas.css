@@ -926,3 +926,60 @@ button.total-pessoa:active {
   border-top: 2px dashed #999;
   font-size: 1.1rem;
 }
+
+/* --------------------------------------------------------------------------
+   Foto da comanda inteira, por cima de tudo
+   -------------------------------------------------------------------------- */
+
+.ver-foto {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: rgba(6, 9, 8, 0.96);
+  animation: aparecer 0.2s ease both;
+}
+
+.ver-foto__topo,
+.ver-foto__setas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+}
+
+.ver-foto__setas {
+  padding: 10px 14px calc(14px + var(--base-segura, 0px));
+}
+
+.ver-foto__palco {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 8px;
+}
+
+/* inteira: ocupa o palco todo e o contain encaixa a foto sem cortar nada */
+.ver-foto__palco img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  cursor: zoom-in;
+  border-radius: 4px;
+}
+
+/* ampliada: a foto no tamanho de verdade (bem maior que a tela) e dá pra arrastar */
+.ver-foto__palco--ampliada {
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.ver-foto__palco--ampliada img {
+  height: auto;
+  width: max(250%, 900px);
+  cursor: zoom-out;
+}
