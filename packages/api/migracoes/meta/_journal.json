@@ -64,6 +64,13 @@
       "when": 1796162895652,
       "tag": "0008_visitantes",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796951915297,
+      "tag": "0009_ajustes_taxa",
+      "breakpoints": true
     }
   ]
 }

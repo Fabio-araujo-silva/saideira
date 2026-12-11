@@ -40,6 +40,10 @@ export interface ConfigGrupo {
   metodoPadrao: 'mercadopago' | 'chave';
   /** Cidade que vai no Pix copia-e-cola. */
   cidade: string | null;
+  /** Como dividir cupons/descontos nos rolês novos (padrão: proporcional ao consumo). */
+  descontos?: 'proporcional' | 'igual';
+  /** Como dividir taxa de entrega/embalagem nos rolês novos (padrão: proporcional). */
+  taxas?: 'proporcional' | 'igual';
 }
 
 export const CONFIG_GRUPO_PADRAO: ConfigGrupo = {
@@ -271,7 +275,7 @@ export const itens = pgTable(
     quantidade: numeric('quantidade', { precision: 12, scale: 3, mode: 'number' }).notNull().default(1),
     valorUnitarioCentavos: integer('valor_unitario_centavos'),
     totalCentavos: integer('total_centavos').notNull(),
-    tipo: text('tipo').$type<'consumo' | 'couvert' | 'desconto'>().notNull().default('consumo'),
+    tipo: text('tipo').$type<'consumo' | 'couvert' | 'desconto' | 'taxa'>().notNull().default('consumo'),
     incideServico: boolean('incide_servico'),
     /** Para quem vai cada parte do item (ver nucleo/divisao). */
     porcoes: jsonb('porcoes').$type<Porcao[]>().notNull().default([]),
@@ -283,7 +287,7 @@ export const itens = pgTable(
   },
   (t) => [
     index('itens_role_idx').on(t.roleId, t.ordem),
-    check('itens_tipo_ck', sql`${t.tipo} in ('consumo','couvert','desconto')`),
+    check('itens_tipo_ck', sql`${t.tipo} in ('consumo','couvert','desconto','taxa')`),
     check('itens_quantidade_ck', sql`${t.quantidade} > 0`),
   ],
 );
