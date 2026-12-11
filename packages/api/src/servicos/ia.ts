@@ -104,7 +104,12 @@ export interface EdicaoCardapio {
   duvidas: string[];
 }
 
+/** O que tem na foto: a conta do bar ou o cardápio (pro pedido da mesa). */
+export type TipoFoto = 'comanda' | 'cardapio' | 'outro';
+
 export interface ServicoIA {
+  /** Olha a foto e diz se é comanda, cardápio ou outra coisa (decide o que o app faz). */
+  classificarFoto(imagens: ImagemComanda[]): Promise<TipoFoto>;
   lerComanda(imagens: ImagemComanda[]): Promise<ComandaLida>;
   interpretarAtribuicao(entrada: { texto: string; itens: ItemParaIa[]; pessoas: PessoaParaIa[] }): Promise<ResultadoAtribuicaoIa>;
   sugerirAtribuicao(entrada: { itens: ItemParaIa[]; pessoas: PessoaParaIa[]; historico: HistoricoConsumo[]; pedidos?: PedidoAnotado[] }): Promise<ResultadoAtribuicaoIa>;
@@ -137,6 +142,10 @@ const EsquemaComanda = z.object({
   servico_valor: z.number().nullable(),
   total: z.number().nullable(),
   observacoes: z.array(z.string()),
+});
+
+const EsquemaTipoFoto = z.object({
+  tipo: z.enum(['comanda', 'cardapio', 'outro']),
 });
 
 const EsquemaAtribuicao = z.object({
@@ -186,9 +195,15 @@ Regras:
 - Liste tudo que dá pra pedir, na ordem do cardápio. Não invente item nem preço.
 - Nome curto e legível, do jeito que se pede pro garçom (sem a descrição longa, sem código).
 - Tamanhos ou sabores com preços diferentes viram itens separados ("Suco de laranja 300ml", "Suco de laranja 500ml").
-- Rodízio: liste o que pode ser pedido na rodada (normalmente sem preço).
+- Rodízio: a mesa já pegou o rodízio normal, então NÃO liste o rodízio em si (nem "rodízio adulto", "rodízio infantil", "rodízio premium" ou o preço por pessoa) como item. Liste as comidas que dá pra pedir na rodada (normalmente sem preço) e o que é cobrado à parte (bebidas, sobremesas).
 - Várias fotos são do mesmo cardápio: não repita itens.
 - Se não for um cardápio ou estiver ilegível, escreva só: !ilegivel`;
+
+const SISTEMA_TIPO_FOTO = `Você olha fotos tiradas numa mesa de bar ou restaurante brasileiro e diz o que elas mostram:
+- "comanda": a conta da mesa (comanda, nota, cupom, extrato, conferência de mesa): itens consumidos com quantidades e valores cobrados, às vezes com total e taxa de serviço.
+- "cardapio": o cardápio (menu, lousa, folheto, tela de rodízio): o que dá pra pedir, com ou sem preço, sem quantidades consumidas.
+- "outro": nenhum dos dois, ou ilegível.
+Várias fotos são do mesmo papel.`;
 
 const SISTEMA_EDICAO_CARDAPIO = `Você ajuda a montar o cardápio de um app de pedido em mesa (bares e restaurantes brasileiros). Recebe o cardápio atual (id, seção, nome, preço) e uma frase, falada ou escrita, dizendo o que mudar ou adicionar.
 
@@ -278,6 +293,28 @@ export function criarServicoIA(opcoes: { apiKey: string; modelo: string; cliente
   }
 
   return {
+    async classificarFoto(imagens) {
+      if (imagens.length === 0) throw new ErroApi(400, 'sem_imagem', 'Manda pelo menos uma foto.');
+      const { saida } = await chamar({
+        sistema: SISTEMA_TIPO_FOTO,
+        mensagens: [
+          {
+            role: 'user',
+            content: [
+              ...imagens.map(
+                (img): Anthropic.Beta.Messages.BetaImageBlockParam => ({ type: 'image', source: { type: 'base64', media_type: img.tipoMidia, data: img.base64 } }),
+              ),
+              { type: 'text', text: 'É comanda, cardápio ou outro?' },
+            ],
+          },
+        ],
+        esquema: EsquemaTipoFoto,
+        esforco: 'low',
+        maxTokens: 4000,
+      });
+      return saida.tipo;
+    },
+
     async lerComanda(imagens) {
       if (imagens.length === 0) throw new ErroApi(400, 'sem_imagem', 'Mande pelo menos uma foto da comanda.');
       const conteudo: Anthropic.Beta.Messages.BetaContentBlockParam[] = [
@@ -370,6 +407,7 @@ export function criarServicoIA(opcoes: { apiKey: string; modelo: string; cliente
         const r = lerLinhaCardapio(texto, secao);
         if (!r) return;
         if ('secao' in r) secao = r.secao;
+        else if (ehOpcaoDeRodizio(r.item.nome)) return;
         else {
           itens.push(r.item);
           aoItem(r.item);
@@ -447,6 +485,14 @@ export function paraEdicaoCardapio(saida: z.infer<typeof EsquemaEdicaoCardapio>,
 // ---------------------------------------------------------------------------
 // Conversões (puras, testadas)
 // ---------------------------------------------------------------------------
+
+/**
+ * "Rodízio adulto", "Rodízio de pizza R$ 59,90"…: a mesa sempre pega o
+ * rodízio normal (o valor aparece na conta), então ele não vira opção de comida.
+ */
+export function ehOpcaoDeRodizio(nome: string): boolean {
+  return /^\s*rod[ií]zio\b/i.test(nome);
+}
 
 export function paraComandaLida(saida: z.infer<typeof EsquemaComanda>): Omit<ComandaLida, 'modelo' | 'uso'> {
   const centavos = (v: number | null) => (v == null ? null : lerReais(v));

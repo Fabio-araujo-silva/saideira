@@ -10,6 +10,7 @@ import type { ServicoMercadoPago } from '../servicos/mercadopago';
 /** IA falsa: cada teste programa o que ela devolve. */
 export function iaFalsa(): ServicoIA & { [K in keyof ServicoIA]: ReturnType<typeof vi.fn> } {
   return {
+    classificarFoto: vi.fn(),
     lerComanda: vi.fn(),
     interpretarAtribuicao: vi.fn(),
     sugerirAtribuicao: vi.fn(),
