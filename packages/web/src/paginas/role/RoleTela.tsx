@@ -1,4 +1,4 @@
-import type { Porcao } from '@saideira/nucleo';
+import { ehAjuste, type Porcao } from '@saideira/nucleo';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -16,7 +16,7 @@ import { chavePedido, type EstadoPedido } from '../pedido/tipos';
 import { reais } from '../../util/formato';
 import { ConviteRole } from './ConviteRole';
 import { ExtratoPessoa, OutrasPessoas, parteParaApi } from './ExtratoPessoa';
-import { EditarItem, type CorpoItem } from './EditarItem';
+import { EditarItem, type CorpoItem, type Rateio } from './EditarItem';
 import { BotaoFotosComanda } from './FotosComanda';
 import { ItemCartao } from './ItemCartao';
 import { Microfone } from './Microfone';
@@ -64,6 +64,11 @@ export function RoleTela() {
   const tocarItem = useCallback(
     (item: ItemApi) => {
       setAberto(item.id);
+      // cupom e taxa não têm dono: tocar abre direto pra editar / escolher como dividir
+      if (ehAjuste(item.tipo)) {
+        setCorrigindo(true);
+        return;
+      }
       if (!aprendeu) {
         localStorage.setItem(CHAVE_APRENDEU, '1');
         setAprendeu(true);
@@ -76,6 +81,15 @@ export function RoleTela() {
     cliente.setQueryData(chaves.role(slug, roleId), novo);
     setLendo(null);
     avisos.mostrar(`Li ${novo.leitura?.itensLidos ?? novo.itens.length} itens. Agora diz de quem é cada um!`);
+  };
+
+  const mudarRateio = async (tipo: 'descontos' | 'taxas', modo: Rateio) => {
+    try {
+      await salvarAgora();
+      await acao.mutateAsync({ metodo: 'PATCH', caminho: '', corpo: { [tipo]: modo } });
+    } catch (e) {
+      avisos.erro(e);
+    }
   };
 
   const mudarServico = async (servico: Record<string, unknown>) => {
@@ -93,7 +107,9 @@ export function RoleTela() {
       await acao.mutateAsync(itemId ? { metodo: 'PATCH', caminho: `/itens/${itemId}`, corpo } : { metodo: 'POST', caminho: '/itens', corpo });
       setCorrigindo(false);
       setNovoItem(false);
-      avisos.mostrar(itemId ? 'Item corrigido.' : 'Item na conta.');
+      // cupom/taxa não tem "de quem é?": salvou, fecha
+      if (ehAjuste(corpo.tipo)) setAberto(null);
+      avisos.mostrar(ehAjuste(corpo.tipo) ? 'Pronto: entra na conta de todo mundo.' : itemId ? 'Item corrigido.' : 'Item na conta.');
     } catch (e) {
       avisos.erro(e);
     }
@@ -139,7 +155,12 @@ export function RoleTela() {
   const semItens = itens.length === 0;
   const itemAberto = aberto ? itens.find((i) => i.id === aberto) : undefined;
   // o dedinho vai no primeiro item sem dono, até a pessoa tocar num item
-  const itemDaDica = aprendeu ? null : itens.find((i) => i.porcoes.length === 0)?.id;
+  const itemDaDica = aprendeu ? null : itens.find((i) => i.porcoes.length === 0 && !ehAjuste(i.tipo))?.id;
+  const rateio = {
+    descontos: r.configDivisao.descontos,
+    taxas: r.configDivisao.taxas ?? 'proporcional',
+    aoMudar: (tipo: 'descontos' | 'taxas', modo: Rateio) => void mudarRateio(tipo, modo),
+  };
   const servico = r.configDivisao.servico;
   const temServico = casaCobraServico(servico);
   const semServico = new Set(servico.semServico ?? []);
@@ -224,10 +245,11 @@ export function RoleTela() {
               aoTocar={tocarItem}
               tocado={false}
               dica={item.id === itemDaDica}
+              rateio={item.tipo === 'taxa' ? rateio.taxas : rateio.descontos}
             />
           ))}
           <button className="faltou-item" onClick={() => setNovoItem(true)}>
-            + faltou item?
+            + faltou item, cupom ou taxa?
           </button>
           <BotaoFotosComanda slug={slug} dados={role.data} />
           {divisao && (
@@ -303,7 +325,7 @@ export function RoleTela() {
           setAberto(null);
           setCorrigindo(false);
         }}
-        titulo={corrigindo ? 'Corrigir item' : 'De quem é?'}
+        titulo={itemAberto && ehAjuste(itemAberto.tipo) ? (itemAberto.tipo === 'taxa' ? 'Taxa' : 'Cupom / desconto') : corrigindo ? 'Corrigir item' : 'De quem é?'}
       >
         {itemAberto && corrigindo && (
           <EditarItem
@@ -311,7 +333,11 @@ export function RoleTela() {
             item={itemAberto}
             aoSalvar={(corpo) => salvarItem(corpo, itemAberto.id)}
             aoApagar={() => apagarItem(itemAberto.id)}
-            aoCancelar={() => setCorrigindo(false)}
+            aoCancelar={() => {
+              setCorrigindo(false);
+              if (ehAjuste(itemAberto.tipo)) setAberto(null);
+            }}
+            rateio={rateio}
           />
         )}
         {itemAberto && !corrigindo && (
@@ -331,7 +357,7 @@ export function RoleTela() {
       </Folha>
 
       <Folha aberta={novoItem} aoFechar={() => setNovoItem(false)} titulo="Item que faltou">
-        {novoItem && <EditarItem aoSalvar={(corpo) => salvarItem(corpo)} aoCancelar={() => setNovoItem(false)} />}
+        {novoItem && <EditarItem aoSalvar={(corpo) => salvarItem(corpo)} aoCancelar={() => setNovoItem(false)} rateio={rateio} />}
       </Folha>
 
       <Folha aberta={partePessoa != null && membroPessoa != null} aoFechar={() => setVendoPessoa(null)} titulo="O que ficou com cada um">

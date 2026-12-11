@@ -89,9 +89,11 @@ export function ContaConvidado() {
     }
   };
 
-  const marcar = async (item: { id: string }) => {
+  const marcar = async (item: { id: string; tipo: string }) => {
     const d = conta.data;
     if (!d || !d.role.podeMarcar || !d.eu) return;
+    // cupom e taxa não se marcam: já vão rateados
+    if (item.tipo === 'desconto' || item.tipo === 'taxa') return;
     vibrar();
     setTocado(item.id);
     window.setTimeout(() => setTocado(null), 400);

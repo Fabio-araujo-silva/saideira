@@ -23,6 +23,7 @@ export const ItemCartao = memo(function ItemCartao({
   aoTocar,
   tocado,
   dica = false,
+  rateio = 'proporcional',
 }: {
   item: ItemApi;
   participantes: string[];
@@ -31,10 +32,12 @@ export const ItemCartao = memo(function ItemCartao({
   tocado: boolean;
   /** Mostra o dedinho ensinando a tocar (só no primeiro item, até aprender). */
   dica?: boolean;
+  /** Como o rolê divide cupons e taxas (eles não têm dono). */
+  rateio?: 'proporcional' | 'igual';
 }) {
   const modo = modoItem(item);
-  const descontoAuto = item.tipo === 'desconto' && item.porcoes.length === 0;
-  const livres = descontoAuto ? 0 : unidadesLivres(item);
+  const ajusteAuto = item.tipo === 'taxa' || (item.tipo === 'desconto' && item.porcoes.length === 0);
+  const livres = ajusteAuto ? 0 : unidadesLivres(item);
   const ids = new Set<string>();
   for (const p of item.porcoes) for (const id of membrosDoAlvo(p.alvo, participantes)) ids.add(id);
   const pessoas = [...ids].map((id) => membros.get(id)).filter((m): m is Membro => Boolean(m));
@@ -42,11 +45,16 @@ export const ItemCartao = memo(function ItemCartao({
   const classes = ['item'];
   if (livres > 0) classes.push('item--sem-dono');
   if (item.sugeridoPorIa) classes.push('item--sugerido');
-  if (item.tipo === 'desconto') classes.push('item--desconto');
+  if (item.tipo === 'desconto' || item.tipo === 'taxa') classes.push('item--desconto');
   if (tocado) classes.push('item--tocado');
 
   let rotulo: ReactNode;
-  if (descontoAuto) rotulo = <span className="mini">desconto, dividido no proporcional</span>;
+  if (ajusteAuto)
+    rotulo = (
+      <span className="mini">
+        {item.tipo === 'taxa' ? 'taxa' : 'desconto'}, {rateio === 'igual' ? 'dividido igual entre todos' : 'proporcional ao consumo de cada um'}
+      </span>
+    );
   else if (modo === 'vazio') rotulo = <span className="cor-amarelo" style={{ fontSize: '0.95rem' }}>de quem é?</span>;
   else if (modo === 'comum') rotulo = <span className="mini">todo mundo</span>;
   else if (porUnidade(item))

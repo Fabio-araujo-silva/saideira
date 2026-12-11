@@ -11,6 +11,7 @@ export function parteParaApi(p: ParteMembro): ParteApi {
     consumoCentavos: p.consumoCentavos,
     servicoCentavos: p.servicoCentavos,
     descontoCentavos: p.descontoCentavos,
+    taxaCentavos: p.taxaCentavos,
     totalCentavos: p.totalCentavos,
     linhas: p.linhas.map((l) => ({
       itemId: l.itemId,
@@ -26,7 +27,7 @@ export function parteParaApi(p: ParteMembro): ParteApi {
 
 /** "2× Chopp", "⅓ Porção de fritas", "Chopp". */
 function rotuloLinha(l: LinhaApi): string {
-  if (l.tipo === 'desconto' || l.unidades === 1) return l.descricao;
+  if (l.tipo === 'desconto' || l.tipo === 'taxa' || l.unidades === 1) return l.descricao;
   return Number.isInteger(l.unidades) ? `${l.unidades}× ${l.descricao}` : `${l.unidadesTexto} ${l.descricao}`;
 }
 
@@ -71,7 +72,11 @@ export function ExtratoPessoa({
           <div key={l.itemId} className="conta__linha">
             <span>
               {rotuloLinha(l)}
-              {l.dividiuCom > 1 && <span className="mini"> · dividido por {l.dividiuCom}</span>}
+              {l.tipo === 'taxa' || l.tipo === 'desconto' ? (
+                <span className="mini"> · rateado</span>
+              ) : (
+                l.dividiuCom > 1 && <span className="mini"> · dividido por {l.dividiuCom}</span>
+              )}
             </span>
             <span className="conta__pontos" />
             <span className="dinheiro">{reais(l.valorCentavos)}</span>

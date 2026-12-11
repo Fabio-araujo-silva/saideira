@@ -7,6 +7,10 @@ export interface ConfigGrupo {
   servico: { modo: 'proporcional' | 'igual' | 'nenhum'; percentual: number };
   metodoPadrao: 'mercadopago' | 'chave';
   cidade: string | null;
+  /** Como dividir cupons/descontos (padrão: proporcional ao consumo). */
+  descontos?: 'proporcional' | 'igual';
+  /** Como dividir taxa de entrega/embalagem (padrão: proporcional). */
+  taxas?: 'proporcional' | 'igual';
 }
 
 export interface Grupo {
@@ -50,7 +54,7 @@ export interface ItemApi {
   quantidade: number;
   valorUnitarioCentavos: number | null;
   totalCentavos: number;
-  tipo: 'consumo' | 'couvert' | 'desconto';
+  tipo: 'consumo' | 'couvert' | 'desconto' | 'taxa';
   incideServico: boolean;
   porcoes: Porcao[];
   sugeridoPorIa: boolean;
@@ -72,6 +76,8 @@ export interface ParteApi {
   consumoCentavos: number;
   servicoCentavos: number;
   descontoCentavos: number;
+  /** Taxa de entrega/embalagem que coube à pessoa. */
+  taxaCentavos?: number;
   totalCentavos: number;
   linhas: LinhaApi[];
 }

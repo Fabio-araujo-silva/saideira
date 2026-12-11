@@ -152,6 +152,27 @@ function ConfigForm({ slug, grupo, membros }: { slug: string; grupo: Grupo; memb
               onChange={(e) => setC({ ...c, servico: { ...c.servico, percentual: Math.min(30, Math.max(0, Number(e.target.value.replace(',', '.')) || 0)) } })}
             />
           </label>
+          <span className="mini">Cupons e descontos não são de ninguém: entram na conta de todo mundo</span>
+          <Segmentado
+            rotulo="Cupons e descontos"
+            valor={c.descontos ?? 'proporcional'}
+            aoMudar={(v) => setC({ ...c, descontos: v })}
+            opcoes={[
+              { valor: 'proporcional', rotulo: 'Proporcional ao consumo' },
+              { valor: 'igual', rotulo: 'Igual pra todos' },
+            ]}
+          />
+          <span className="mini">Taxa de entrega, embalagem e taxa do app também</span>
+          <Segmentado
+            rotulo="Taxas"
+            valor={c.taxas ?? 'proporcional'}
+            aoMudar={(v) => setC({ ...c, taxas: v })}
+            opcoes={[
+              { valor: 'proporcional', rotulo: 'Proporcional ao consumo' },
+              { valor: 'igual', rotulo: 'Igual pra todos' },
+            ]}
+          />
+          <span className="mini">Vale pros rolês novos. Num rolê aberto, muda tocando no cupom ou na taxa.</span>
         </div>
       </details>
 
