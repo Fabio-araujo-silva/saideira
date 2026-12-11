@@ -1,20 +1,23 @@
 import type { Porcao } from '@saideira/nucleo';
-import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api, ErroApi } from '../../api/cliente';
 import { chaves, invalidarDinheiro, useAcaoRole, useGrupo, useRole } from '../../api/consultas';
 import type { ItemApi, Membro, RoleCompleto } from '../../api/tipos';
 import { Avatar } from '../../componentes/Avatar';
 import { useAvisos } from '../../componentes/Avisos';
-import { BarraFixa, Carregando, CopoAmericano, Folha } from '../../componentes/Controles';
+import { BarraFixa, Carregando, Folha } from '../../componentes/Controles';
 import { Icone } from '../../componentes/Icone';
 import { OutrosGrupos, usePessoasDeOutrosGrupos } from '../../componentes/OutrosGrupos';
-import { prepararFoto } from '../../util/imagem';
+import { useEscolherFoto } from '../../componentes/EscolherFoto';
+import { LeituraCardapio } from '../pedido/LeituraCardapio';
+import { chavePedido, type EstadoPedido } from '../pedido/tipos';
 import { reais } from '../../util/formato';
 import { ConviteRole } from './ConviteRole';
 import { ExtratoPessoa, OutrasPessoas, parteParaApi } from './ExtratoPessoa';
 import { EditarItem, type CorpoItem } from './EditarItem';
+import { BotaoFotosComanda } from './FotosComanda';
 import { ItemCartao } from './ItemCartao';
 import { Microfone } from './Microfone';
 import { Palpite } from './Palpite';
@@ -39,7 +42,8 @@ export function RoleTela() {
   const { itens, participantes, divisao, aplicar, salvando, salvarAgora } = useAtribuicao(slug, roleId, role.data);
 
   const [aberto, setAberto] = useState<string | null>(null);
-  const [lendo, setLendo] = useState(false);
+  /** Fotos indo pra IA (ela vê se é comanda ou cardápio). */
+  const [lendo, setLendo] = useState<File[] | null>(null);
   const [quemFoi, setQuemFoi] = useState(false);
   const [vendoPessoa, setVendoPessoa] = useState<string | null>(null);
   const [mexendoServico, setMexendoServico] = useState(false);
@@ -49,7 +53,11 @@ export function RoleTela() {
   const [busca, setBusca] = useSearchParams();
   const [convidando, setConvidando] = useState(busca.get('convidar') === '1');
   const [aprendeu, setAprendeu] = useState(() => localStorage.getItem(CHAVE_APRENDEU) === '1');
-  const inputFoto = useRef<HTMLInputElement>(null);
+  const foto = useEscolherFoto(setLendo);
+  const pedido = useQuery({
+    queryKey: chavePedido(slug, roleId),
+    queryFn: () => api<EstadoPedido>('GET', `/api/grupos/${slug}/roles/${roleId}/pedido`, { slug }),
+  });
 
   const membros = useMemo(() => new Map<string, Membro>((grupo.data?.membros ?? []).map((m) => [m.id, m])), [grupo.data?.membros]);
 
@@ -64,19 +72,10 @@ export function RoleTela() {
     [aprendeu],
   );
 
-  const mandarFotos = async (arquivos: FileList | null) => {
-    if (!arquivos || arquivos.length === 0) return;
-    setLendo(true);
-    try {
-      const imagens = await Promise.all([...arquivos].slice(0, 4).map((a) => prepararFoto(a)));
-      const r = await acao.mutateAsync({ metodo: 'POST', caminho: '/comandas', corpo: { imagens } });
-      avisos.mostrar(`Li ${r.leitura?.itensLidos} itens. Agora diz de quem é cada um!`);
-    } catch (e) {
-      avisos.erro(e);
-    } finally {
-      setLendo(false);
-      if (inputFoto.current) inputFoto.current.value = '';
-    }
+  const comandaLida = (novo: RoleCompleto & { leitura?: { itensLidos: number } }) => {
+    cliente.setQueryData(chaves.role(slug, roleId), novo);
+    setLendo(null);
+    avisos.mostrar(`Li ${novo.leitura?.itensLidos ?? novo.itens.length} itens. Agora diz de quem é cada um!`);
   };
 
   const mudarServico = async (servico: Record<string, unknown>) => {
@@ -166,26 +165,53 @@ export function RoleTela() {
         </button>
       </header>
 
-      <input ref={inputFoto} type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => void mandarFotos(e.target.files)} />
+      {foto.entradas}
 
       {lendo ? (
-        <CopoAmericano legenda="lendo a comanda… já já sai" />
+        <LeituraCardapio
+          key={lendo.map((a) => a.name + a.size).join()}
+          slug={slug}
+          roleId={roleId}
+          arquivos={lendo}
+          juntar={false}
+          aoVoltar={() => setLendo(null)}
+          aoTerminar={(estado, novos) => {
+            // era o cardápio: vira o pedido da mesa, já na conferência dos itens
+            cliente.setQueryData(chavePedido(slug, roleId), estado);
+            setLendo(null);
+            navegar(`/g/${slug}/r/${roleId}/pedido`, { state: { revisar: novos } });
+          }}
+          automatico={{ aoComanda: comandaLida }}
+        />
       ) : semItens ? (
         <section className="coluna" style={{ justifyItems: 'center', textAlign: 'center', padding: '28px 0 8px', gap: 16 }}>
           <Icone nome="comanda" tam={72} />
           <h2 className="letreiro" style={{ fontSize: '1.9rem' }}>
-            Fotografa a comanda
+            Tira a foto
           </h2>
-          <p className="discreto" style={{ margin: 0, maxWidth: 320 }}>
-            A gente lê os itens e você só diz de quem é cada um.
+          <p className="discreto" style={{ margin: 0, maxWidth: 330 }}>
+            Da comanda ou do cardápio: a IA vê qual é. Cardápio vira o pedido da mesa; comanda vira a conta e você só diz de quem é cada item.
           </p>
-          <button className="botao botao--chope botao--grande" onClick={() => inputFoto.current?.click()} disabled={!grupo.data.recursos.leituraComanda}>
+          <button className="botao botao--chope botao--grande" onClick={foto.tirarFoto} disabled={!grupo.data.recursos.leituraComanda}>
             <Icone nome="camera" tam={26} /> Tirar foto
           </button>
-          {!grupo.data.recursos.leituraComanda && <span className="mini">A leitura da comanda está desligada neste servidor.</span>}
-          <Link to={`/g/${slug}/r/${roleId}/pedido`} className="botao botao--texto">
-            <Icone nome="cardapio" tam={20} /> ainda vão pedir? faz o pedido da mesa
-          </Link>
+          <button className="botao botao--texto" onClick={foto.abrirGaleria} disabled={!grupo.data.recursos.leituraComanda}>
+            ou pega da galeria
+          </button>
+          {!grupo.data.recursos.leituraComanda && <span className="mini">A leitura por foto está desligada neste servidor.</span>}
+          {(pedido.data?.cardapio?.length ?? 0) > 0 && (
+            <Link to={`/g/${slug}/r/${roleId}/pedido`} className="quadro cartao linha" style={{ textAlign: 'left', color: 'inherit', textDecoration: 'none', width: '100%' }}>
+              <Icone nome="cardapio" tam={28} />
+              <span style={{ flex: 1 }}>
+                <strong>Pedido da mesa</strong>
+                <div className="mini">
+                  {pedido.data!.cardapio!.length} no cardápio
+                  {pedido.data!.rodadas.length > 0 ? ` · ${pedido.data!.rodadas.length} ${pedido.data!.rodadas.length === 1 ? 'rodada' : 'rodadas'}` : ''} · toca pra pedir
+                </div>
+              </span>
+              <Icone nome="seguir" tam={20} />
+            </Link>
+          )}
         </section>
       ) : (
         <section style={{ display: 'grid' }}>
@@ -203,6 +229,7 @@ export function RoleTela() {
           <button className="faltou-item" onClick={() => setNovoItem(true)}>
             + faltou item?
           </button>
+          <BotaoFotosComanda slug={slug} dados={role.data} />
           {divisao && (
             <div className="conta" style={{ padding: '14px 4px 0' }}>
               {temServico && (
@@ -497,6 +524,7 @@ function RoleEncerrado({ slug, dados, membros, aoExcluir }: { slug: string; dado
         </div>
         <span className="mini">Toca num nome pra ver o que ficou com a pessoa.</span>
       </section>
+      <BotaoFotosComanda slug={slug} dados={dados} />
       <Folha aberta={parteVendo != null && membroVendo != null} aoFechar={() => setVendo(null)} titulo="O que ficou com cada um">
         {parteVendo && membroVendo && (
           <ExtratoPessoa

@@ -4,13 +4,16 @@ import { apiAoVivo } from '../../api/cliente';
 import { CopoAmericano } from '../../componentes/Controles';
 import { reais } from '../../util/formato';
 import { prepararFoto } from '../../util/imagem';
-import type { EstadoPedido, EventoLeitura } from './tipos';
+import type { RoleCompleto } from '../../api/tipos';
+import type { EstadoPedido, EventoFoto } from './tipos';
 
-type Fase = 'preparando' | 'enviando' | 'lendo' | 'salvando' | 'pronto' | 'erro';
+type Fase = 'preparando' | 'enviando' | 'vendo' | 'lendo' | 'salvando' | 'pronto' | 'erro';
 
 /**
  * A IA lendo o cardápio, à vista: cada etapa num passo, um relógio enquanto
  * ela lê e cada item aparecendo assim que sai (o servidor manda ao vivo).
+ * Com `automatico`, é a foto única do rolê: a IA primeiro vê se é comanda ou
+ * cardápio; comanda vai pro `aoComanda`, cardápio segue como sempre.
  */
 export function LeituraCardapio({
   slug,
@@ -19,6 +22,7 @@ export function LeituraCardapio({
   juntar,
   aoTerminar,
   aoVoltar,
+  automatico,
 }: {
   slug: string;
   roleId: string;
@@ -26,7 +30,9 @@ export function LeituraCardapio({
   juntar: boolean;
   aoTerminar: (estado: EstadoPedido, novos: number) => void;
   aoVoltar: () => void;
+  automatico?: { aoComanda: (role: RoleCompleto & { leitura?: { itensLidos: number } }) => void };
 }) {
+  const [tipo, setTipo] = useState<'comanda' | 'cardapio' | null>(automatico ? null : 'cardapio');
   const [fase, setFase] = useState<Fase>('preparando');
   const [preparadas, setPreparadas] = useState(0);
   const [tamanho, setTamanho] = useState(0);
@@ -53,17 +59,22 @@ export function LeituraCardapio({
         if (!vivo) return;
         setTamanho(imagens.reduce((s, i) => s + (i.base64.length * 3) / 4, 0));
         setFase('enviando');
-        await apiAoVivo<EventoLeitura>(`/api/grupos/${slug}/roles/${roleId}/pedido/cardapio/ler`, {
+        const base = `/api/grupos/${slug}/roles/${roleId}`;
+        await apiAoVivo<EventoFoto>(automatico ? `${base}/fotos` : `${base}/pedido/cardapio/ler`, {
           slug,
-          corpo: { imagens, juntar },
+          corpo: automatico ? { imagens } : { imagens, juntar },
           sinal: parar.signal,
           aoEvento: (e) => {
             if (!vivo) return;
-            if (e.etapa === 'lendo') setFase('lendo');
+            if (e.etapa === 'vendo') setFase('vendo');
+            else if (e.etapa === 'tipo') {
+              if (e.tipo !== 'outro') setTipo(e.tipo);
+            } else if (e.etapa === 'lendo') setFase('lendo');
             else if (e.etapa === 'item') setItens((l) => [...l, e.item]);
             else if (e.etapa === 'pronto') {
               setFase('pronto');
-              window.setTimeout(() => vivo && aoTerminar(e.estado, e.novos), 900);
+              if ('role' in e) window.setTimeout(() => vivo && automatico?.aoComanda(e.role), 700);
+              else window.setTimeout(() => vivo && aoTerminar(e.estado, e.novos), 900);
             } else if (e.etapa === 'erro') {
               setFase('erro');
               setErro(e.mensagem);
@@ -86,7 +97,7 @@ export function LeituraCardapio({
 
   // relógio enquanto a IA trabalha
   useEffect(() => {
-    if (fase !== 'enviando' && fase !== 'lendo') return;
+    if (fase !== 'enviando' && fase !== 'vendo' && fase !== 'lendo') return;
     const t = window.setInterval(() => setSegundos((s) => s + 1), 1000);
     return () => window.clearInterval(t);
   }, [fase]);
@@ -96,7 +107,7 @@ export function LeituraCardapio({
     fim.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [itens.length]);
 
-  const ordem: Fase[] = ['preparando', 'enviando', 'lendo', 'salvando', 'pronto'];
+  const ordem: Fase[] = ['preparando', 'enviando', 'vendo', 'lendo', 'salvando', 'pronto'];
   const indice = fase === 'erro' ? -1 : ordem.indexOf(fase);
   const passo = (n: number, texto: string) => {
     const feito = indice > n || fase === 'pronto';
@@ -109,25 +120,33 @@ export function LeituraCardapio({
     );
   };
   const relogio = `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, '0')}`;
+  const oQue = tipo === 'comanda' ? 'a comanda' : tipo === 'cardapio' ? 'o cardápio' : 'a foto';
   const ultimaSecao = (i: number) => i === 0 || itens[i - 1]!.secao !== itens[i]!.secao;
 
   return (
     <section className="coluna" style={{ gap: 16 }}>
-      {fase !== 'erro' && fase !== 'pronto' && <CopoAmericano legenda={fase === 'lendo' ? 'a IA tá lendo o cardápio…' : 'preparando…'} />}
+      {fase !== 'erro' && fase !== 'pronto' && (
+        <CopoAmericano legenda={fase === 'vendo' ? 'é comanda ou cardápio?' : fase === 'lendo' ? `a IA tá lendo ${oQue}…` : 'preparando…'} />
+      )}
 
       <ol className="mic-passos" aria-live="polite">
         {passo(0, `preparando ${arquivos.length} ${arquivos.length === 1 ? 'foto' : 'fotos'} (${preparadas}/${arquivos.length})`)}
         {passo(1, tamanho ? `enviando ${(tamanho / 1024 / 1024).toFixed(1).replace('.', ',')} MB` : 'enviando')}
+        {automatico &&
+          passo(2, tipo ? `é ${tipo === 'comanda' ? 'a comanda: vira a conta' : 'o cardápio: vira o pedido da mesa'}` : 'vendo se é comanda ou cardápio')}
         {passo(
-          2,
-          fase === 'lendo' || fase === 'enviando'
-            ? `Claude lendo o cardápio · ${relogio}${itens.length ? ` · ${itens.length} ${itens.length === 1 ? 'item' : 'itens'} até agora` : ''}`
-            : `Claude leu o cardápio (${relogio})`,
+          3,
+          fase === 'lendo' || fase === 'enviando' || fase === 'vendo'
+            ? `Claude lendo ${oQue} · ${relogio}${itens.length ? ` · ${itens.length} ${itens.length === 1 ? 'item' : 'itens'} até agora` : ''}`
+            : `Claude leu ${oQue} (${relogio})`,
         )}
-        {passo(3, fase === 'pronto' ? `pronto: ${itens.length} ${itens.length === 1 ? 'item' : 'itens'}` : 'guardando o cardápio')}
+        {passo(
+          4,
+          fase === 'pronto' ? (tipo === 'comanda' ? 'pronto: agora diz de quem é cada item' : `pronto: ${itens.length} ${itens.length === 1 ? 'item' : 'itens'}`) : `guardando ${oQue}`,
+        )}
       </ol>
 
-      {fase === 'lendo' && itens.length === 0 && (
+      {fase === 'lendo' && itens.length === 0 && tipo === 'cardapio' && (
         <p className="mini" style={{ margin: 0, textAlign: 'center' }}>
           Os itens aparecem aqui assim que a IA for achando. Cardápio grande leva uns 20–40 s.
         </p>
